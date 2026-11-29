@@ -17,8 +17,9 @@ from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 from airflow.sensors.external_task import ExternalTaskSensor
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 import pandas as pd
+import numpy as np
 import duckdb
 import os
 from sqlalchemy import create_engine
@@ -50,6 +51,66 @@ dag = DAG(
     catchup=False,
     tags=["sdi", "transform", "duckdb", "star_schema"],
 )
+
+
+# ══════════════════════════════════════════════
+# HELPERS (dates, SCD Type 2 lookup, junk dimension attributes)
+# ══════════════════════════════════════════════
+
+def parse_date(series):
+    """ISO dates (2026-04-01) first, then dd/mm/yyyy. Bad values become NaT, never an error."""
+    iso = pd.to_datetime(series, format="ISO8601", errors="coerce")
+    dmy = pd.to_datetime(series, format="mixed", dayfirst=True, errors="coerce")
+    return iso.fillna(dmy)
+
+
+def lookup_medicine_sk(df, date_col, med_df):
+    """MedicineSK of the version valid on each row's date (SCD Type 2).
+    Rows dated before a medicine's first version get its first version.
+    Rows with no date get the current version. Unknown IDs get 0."""
+    med = med_df[['MedicineSK', 'MedicineID', 'ValidFrom']].copy()
+    med['ValidFrom'] = pd.to_datetime(med['ValidFrom']).astype('datetime64[ns]')
+    med = med.dropna(subset=['ValidFrom'])
+    med = med.sort_values('ValidFrom')
+    left = pd.DataFrame({
+        '_row': np.arange(len(df)),
+        'MedicineID': df['MedicineID'].fillna('__MISSING__').astype(str).to_numpy(),
+        '_d': pd.to_datetime(df[date_col], errors='coerce')
+                .fillna(pd.Timestamp('2100-01-01')).astype('datetime64[ns]').to_numpy(),
+    })
+    res = pd.merge_asof(left.sort_values('_d'), med, left_on='_d', right_on='ValidFrom',
+                        by='MedicineID', direction='backward')
+    first_version = med.drop_duplicates('MedicineID').set_index('MedicineID')['MedicineSK']
+    res['MedicineSK'] = res['MedicineSK'].fillna(res['MedicineID'].map(first_version))
+    return res.sort_values('_row')['MedicineSK'].fillna(0).astype(int).to_numpy()
+
+
+SALES_PROFILE_COLS = ['SalesChannel', 'CustomerSegment', 'PaymentMethod', 'InsuranceCoverage',
+                      'PrescriptionRequired', 'IsEmergencyOrder', 'IsColdChainProduct']
+
+MASTER_TEMP_SQL = 'SELECT DISTINCT "MedicineID", "StorageMaxTempC" FROM master_data'
+
+
+def to_flag(s):
+    """Y/Yes/True/1 -> True, everything else -> False (astype(bool) turns 'N' into True)."""
+    return s.astype(str).str.strip().str.upper().isin(['Y', 'YES', 'TRUE', 'T', '1', '1.0'])
+
+
+def build_sales_profile_attrs(sales, master):
+    """The 7 junk-dimension attributes for each sales row, in the same row order.
+    Used by BOTH the dimension load and the fact lookup so they always agree."""
+    max_temp = pd.to_numeric(master['StorageMaxTempC'], errors='coerce')
+    cold_ids = set(master.loc[max_temp <= 8, 'MedicineID'])
+    promo = sales['PromotionCode'].fillna('').astype(str).str.strip()
+    return pd.DataFrame({
+        'SalesChannel': sales['SalesChannel'].fillna('Unknown').to_numpy(),
+        'CustomerSegment': sales['CustomerSegment'].fillna('Unknown').to_numpy(),
+        'PaymentMethod': sales['PaymentMethod'].fillna('Unknown').to_numpy(),
+        'InsuranceCoverage': sales['PayerType'].fillna('Unknown').to_numpy(),
+        'PrescriptionRequired': to_flag(sales['PrescriptionRequiredFlag']).to_numpy(),
+        'IsEmergencyOrder': (promo != '').to_numpy(),
+        'IsColdChainProduct': sales['MedicineID'].isin(cold_ids).to_numpy(),
+    })
 
 
 # ══════════════════════════════════════════════
@@ -242,34 +303,14 @@ def load_dim_date():
     """Generate DimDate covering all dates found in source data."""
     engine = create_engine(STAGING_CONN)
 
-    # Collect date ranges from all date columns
-    sales_dates = pd.read_sql("""
-        SELECT MIN("SalesDate") as min_d, MAX("SalesDate") as max_d
-        FROM pharmacy_sales
-    """, engine)
-    demand_dates = pd.read_sql("""
-        SELECT MIN("DemandMonth") as min_d, MAX("DemandMonth") as max_d
-        FROM hospital_demand
-    """, engine)
-    expiry_dates = pd.read_sql("""
-        SELECT MIN("BatchExpiryDate") as min_d, MAX("BatchExpiryDate") as max_d
-        FROM pharmacy_sales
-    """, engine)
-    delivery_dates = pd.read_sql("""
-        SELECT MIN("PharmacyDeliveryDate") as min_d, MAX("PharmacyDeliveryDate") as max_d
-        FROM pharmacy_sales
-    """, engine)
-
-    all_mins = [sales_dates['min_d'][0], demand_dates['min_d'][0],
-                expiry_dates['min_d'][0], delivery_dates['min_d'][0]]
-    all_maxs = [sales_dates['max_d'][0], demand_dates['max_d'][0],
-                expiry_dates['max_d'][0], delivery_dates['max_d'][0]]
-
-    all_mins = [pd.to_datetime(d, format='mixed', dayfirst=True) for d in all_mins if d is not None]
-    all_maxs = [pd.to_datetime(d, format='mixed', dayfirst=True) for d in all_maxs if d is not None]
-
-    start_date = min(all_mins) - timedelta(days=30)
-    end_date = max(all_maxs) + timedelta(days=30)
+    # Collect date ranges from all date columns (parsed in pandas: text MIN/MAX
+    # in Postgres would compare dd/mm/yyyy strings, not dates)
+    sales = pd.read_sql('SELECT "SalesDate", "BatchExpiryDate", "PharmacyDeliveryDate" FROM pharmacy_sales', engine)
+    demand = pd.read_sql('SELECT "DemandMonth" FROM hospital_demand', engine)
+    all_dates = pd.concat([parse_date(sales[c]) for c in sales.columns]
+                          + [parse_date(demand["DemandMonth"])]).dropna()
+    start_date = all_dates.min() - timedelta(days=30)
+    end_date = all_dates.max() + timedelta(days=30)
 
     dates = pd.date_range(start=start_date, end=end_date, freq='D')
 
@@ -289,6 +330,7 @@ def load_dim_date():
     con = duckdb.connect(DUCKDB_PATH)
     con.execute("DELETE FROM DimDate")
     con.execute("INSERT INTO DimDate SELECT * FROM dim_date")
+    con.execute("INSERT INTO DimDate VALUES (0, DATE '1900-01-01', 0, 'Unknown', 0, 'Unknown', 0, 1900, FALSE, 0)")
     con.close()
     print(f"Loaded {len(dim_date)} rows into DimDate "
           f"({start_date.date()} to {end_date.date()})")
@@ -298,6 +340,17 @@ def load_dim_medicine():
     """Transform master_data into DimMedicine with SCD Type 2 columns."""
     engine = create_engine(STAGING_CONN)
     df = pd.read_sql("SELECT * FROM master_data", engine)
+
+    # SCD Type 2: one row per medicine version, ordered in time
+    df['ValidFromTs'] = parse_date(df['EffectiveFromDate'])
+    df = (df.sort_values(['MedicineID', 'ValidFromTs'])
+            .drop_duplicates(['MedicineID', 'ValidFromTs'], keep='last')   # same version ingested twice
+            .reset_index(drop=True))
+    next_from = df.groupby('MedicineID')['ValidFromTs'].shift(-1)
+    df['IsCurrentFlag'] = next_from.isna()
+    df['ValidToDate'] = [date(9999, 12, 31) if pd.isna(n) else (n - pd.Timedelta(days=1)).date()
+                         for n in next_from]
+    df['FirstLaunch'] = df.groupby('MedicineID')['ValidFromTs'].transform('min').dt.date
 
     dim = pd.DataFrame({
         'MedicineSK': range(1, len(df) + 1),
@@ -321,15 +374,19 @@ def load_dim_medicine():
         'UnitCostPKR': (df['UnitManufacturingCostUSD'] * USD_TO_PKR).round(4),
         'UnitRetailPricePKR': (df['RecommendedRetailPriceUSD'] * USD_TO_PKR).round(4),
         'IsActive': df['ProductStatus'].str.upper() == 'ACTIVE',
-        'LaunchDate': pd.to_datetime(df['EffectiveFromDate'], format='mixed', dayfirst=True).dt.date,
-        'ValidFrom': pd.to_datetime(df['EffectiveFromDate'], format='mixed', dayfirst=True).dt.date,
-        'ValidTo': pd.Timestamp('9999-12-31').date(),
-        'IsCurrent': True,
+        'LaunchDate': df['FirstLaunch'],
+        'ValidFrom': df['ValidFromTs'].dt.date,
+        'ValidTo': df['ValidToDate'],
+        'IsCurrent': df['IsCurrentFlag'],
     })
 
     con = duckdb.connect(DUCKDB_PATH)
     con.execute("DELETE FROM DimMedicine")
     con.execute("INSERT INTO DimMedicine SELECT * FROM dim")
+    con.execute("""INSERT INTO DimMedicine (MedicineSK, MedicineID, MedicineName, TherapeuticClass,
+                   DiseaseCategory, IsActive, ValidFrom, ValidTo, IsCurrent)
+                   VALUES (0, 'UNKNOWN', 'Unknown medicine', 'Unknown', 'Unknown', FALSE,
+                           DATE '1900-01-01', DATE '9999-12-31', TRUE)""")
     con.close()
     print(f"Loaded {len(dim)} rows into DimMedicine")
 
@@ -373,6 +430,7 @@ def load_dim_location():
     con = duckdb.connect(DUCKDB_PATH)
     con.execute("DELETE FROM DimLocation")
     con.execute("INSERT INTO DimLocation SELECT * FROM dim")
+    con.execute("INSERT INTO DimLocation VALUES (0, 'Unknown', 'Unknown', 'Unknown')")
     con.close()
     print(f"Loaded {len(dim)} rows into DimLocation")
 
@@ -405,6 +463,7 @@ def load_dim_pharmacy():
 
     con.execute("DELETE FROM DimPharmacy")
     con.execute("INSERT INTO DimPharmacy SELECT * FROM dim")
+    con.execute("INSERT INTO DimPharmacy VALUES (0, 'UNKNOWN', 'Unknown pharmacy', 'Unknown', 0)")
     con.close()
     print(f"Loaded {len(dim)} rows into DimPharmacy")
 
@@ -441,37 +500,35 @@ def load_dim_hospital():
 
     con.execute("DELETE FROM DimHospital")
     con.execute("INSERT INTO DimHospital SELECT * FROM dim")
+    con.execute("""INSERT INTO DimHospital (HospitalSK, HospitalID, HospitalName, HospitalType, LocationSK)
+                   VALUES (0, 'UNKNOWN', 'Unknown hospital', 'Unknown', 0)""")
     con.close()
     print(f"Loaded {len(dim)} rows into DimHospital")
 
 
 def load_dim_sales_profile():
-    """Build junk dimension from unique combinations of low-cardinality flags."""
+    """Junk dimension: unique combinations of the 7 low-cardinality sales flags."""
     engine = create_engine(STAGING_CONN)
-
-    df = pd.read_sql("""
-        SELECT DISTINCT
-            "SalesChannel",
-            "CustomerSegment",
-            "PaymentMethod",
-            "PayerType" AS "InsuranceCoverage",
-            "PrescriptionRequiredFlag" AS "PrescriptionRequired",
-            CASE WHEN "PromotionCode" IS NOT NULL AND "PromotionCode" != ''
-                 THEN TRUE ELSE FALSE END AS "IsEmergencyOrder",
-            FALSE AS "IsColdChainProduct"
+    sales = pd.read_sql("""
+        SELECT "SalesChannel", "CustomerSegment", "PaymentMethod", "PayerType",
+               "PrescriptionRequiredFlag", "PromotionCode", "MedicineID"
         FROM pharmacy_sales
     """, engine)
+    master = pd.read_sql(MASTER_TEMP_SQL, engine)
 
-    df['PrescriptionRequired'] = df['PrescriptionRequired'].astype(bool)
-
-    dim = df.reset_index(drop=True)
+    dim = (build_sales_profile_attrs(sales, master)
+           .drop_duplicates()
+           .sort_values(SALES_PROFILE_COLS)
+           .reset_index(drop=True))
     dim.insert(0, 'SalesProfileSK', range(1, len(dim) + 1))
 
     con = duckdb.connect(DUCKDB_PATH)
     con.execute("DELETE FROM DimSalesProfile")
     con.execute("INSERT INTO DimSalesProfile SELECT * FROM dim")
+    con.execute("INSERT INTO DimSalesProfile VALUES (0, 'Unknown', 'Unknown', 'Unknown', 'Unknown', FALSE, FALSE, FALSE)")
     con.close()
-    print(f"Loaded {len(dim)} rows into DimSalesProfile")
+    print(f"Loaded {len(dim)} rows into DimSalesProfile "
+          f"({int(dim['IsColdChainProduct'].sum())} cold chain combinations)")
 
 
 # ══════════════════════════════════════════════
@@ -491,36 +548,28 @@ def load_fact_pharmacy_sales():
     date_df = con.execute("SELECT DateSK, FullDate FROM DimDate").df()
     date_df['FullDate'] = pd.to_datetime(date_df['FullDate'], format='mixed', dayfirst=True).dt.date
 
-    med_df = con.execute("SELECT MedicineSK, MedicineID FROM DimMedicine").df()
+    med_df = con.execute("SELECT MedicineSK, MedicineID, ValidFrom FROM DimMedicine WHERE MedicineSK <> 0").df()
     pharm_df = con.execute("SELECT PharmacySK, PharmacyID FROM DimPharmacy").df()
     loc_df = con.execute("SELECT LocationSK, City, State FROM DimLocation").df()
-    sp_df = con.execute("""
-        SELECT SalesProfileSK, SalesChannel, CustomerSegment,
-               PaymentMethod, InsuranceCoverage, PrescriptionRequired
-        FROM DimSalesProfile
-    """).df()
 
     print("Performing FK lookups...")
 
     # ── Date lookups ──
     date_map = dict(zip(date_df['FullDate'], date_df['DateSK']))
 
-    df['SalesDate'] = pd.to_datetime(df['SalesDate'], format='mixed', dayfirst=True).dt.date
+    df['SalesDate'] = parse_date(df['SalesDate']).dt.date
     df['SaleDateSK'] = df['SalesDate'].map(date_map).fillna(0).astype(int)
 
-    df['BatchExpiryDate'] = pd.to_datetime(
-        df['BatchExpiryDate'], format='mixed', dayfirst=True, errors='coerce').dt.date
+    df['BatchExpiryDate'] = parse_date(df['BatchExpiryDate']).dt.date
     df['BatchExpiryDateSK'] = df['BatchExpiryDate'].map(
         date_map).fillna(0).astype(int)
 
-    df['PharmacyDeliveryDate'] = pd.to_datetime(
-        df['PharmacyDeliveryDate'], format='mixed', dayfirst=True, errors='coerce').dt.date
+    df['PharmacyDeliveryDate'] = parse_date(df['PharmacyDeliveryDate']).dt.date
     df['DeliveryDateSK'] = df['PharmacyDeliveryDate'].map(
         date_map).fillna(0).astype(int)
 
-    # ── Medicine lookup ──
-    med_map = dict(zip(med_df['MedicineID'], med_df['MedicineSK']))
-    df['MedicineSK'] = df['MedicineID'].map(med_map).fillna(0).astype(int)
+    # ── Medicine lookup (SCD Type 2: version valid on the sale date) ──
+    df['MedicineSK'] = lookup_medicine_sk(df, 'SalesDate', med_df)
 
     # ── Pharmacy lookup ──
     pharm_map = dict(zip(pharm_df['PharmacyID'], pharm_df['PharmacySK']))
@@ -535,17 +584,13 @@ def load_fact_pharmacy_sales():
         axis=1
     ).astype(int)
 
-    # ── SalesProfile lookup ──
-    df['PrescriptionRequiredFlag'] = df['PrescriptionRequiredFlag'].astype(bool)
-    sp_merge = df.merge(
-        sp_df,
-        left_on=['SalesChannel', 'CustomerSegment', 'PaymentMethod',
-                 'PayerType', 'PrescriptionRequiredFlag'],
-        right_on=['SalesChannel', 'CustomerSegment', 'PaymentMethod',
-                  'InsuranceCoverage', 'PrescriptionRequired'],
-        how='left'
-    )
-    df['SalesProfileSK'] = sp_merge['SalesProfileSK'].fillna(0).astype(int)
+    # ── SalesProfile lookup (same 7 attributes the dimension was built from) ──
+    master = pd.read_sql(MASTER_TEMP_SQL, engine)
+    attrs = build_sales_profile_attrs(df, master)
+    sp_df = con.execute("SELECT * FROM DimSalesProfile WHERE SalesProfileSK <> 0").df()
+    looked_up = attrs.merge(sp_df, on=SALES_PROFILE_COLS, how='left', validate='many_to_one')
+    assert len(looked_up) == len(df), "SalesProfile lookup changed the row count"
+    df['SalesProfileSK'] = looked_up['SalesProfileSK'].fillna(0).astype(int).to_numpy()
 
     # ── Derive HourOfDay ──
     df['SalesTimestampUTC'] = pd.to_datetime(
@@ -605,17 +650,16 @@ def load_fact_hospital_demand():
     date_df = con.execute("SELECT DateSK, FullDate FROM DimDate").df()
     date_df['FullDate'] = pd.to_datetime(date_df['FullDate'], format='mixed', dayfirst=True).dt.date
 
-    med_df = con.execute("SELECT MedicineSK, MedicineID FROM DimMedicine").df()
+    med_df = con.execute("SELECT MedicineSK, MedicineID, ValidFrom FROM DimMedicine WHERE MedicineSK <> 0").df()
     hosp_df = con.execute("SELECT HospitalSK, HospitalID FROM DimHospital").df()
     loc_df = con.execute("SELECT LocationSK, City, State FROM DimLocation").df()
 
     # FK lookups
     date_map = dict(zip(date_df['FullDate'], date_df['DateSK']))
-    df['DemandMonth'] = pd.to_datetime(df['DemandMonth'], format='mixed', dayfirst=True).dt.date
+    df['DemandMonth'] = parse_date(df['DemandMonth']).dt.date
     df['DemandMonthSK'] = df['DemandMonth'].map(date_map).fillna(0).astype(int)
 
-    med_map = dict(zip(med_df['MedicineID'], med_df['MedicineSK']))
-    df['MedicineSK'] = df['MedicineID'].map(med_map).fillna(0).astype(int)
+    df['MedicineSK'] = lookup_medicine_sk(df, 'DemandMonth', med_df)
 
     hosp_map = dict(zip(hosp_df['HospitalID'], hosp_df['HospitalSK']))
     df['HospitalSK'] = df['HospitalID'].map(hosp_map).fillna(0).astype(int)

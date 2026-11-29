@@ -29,7 +29,7 @@ import numpy as np
 import os
 import time
 import glob
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 
 # ──────────────────────────────────────────────
 # Configuration
@@ -116,6 +116,92 @@ def log_metric(metric_type, data_dict):
 
 
 # ══════════════════════════════════════════════
+# Data validation (plan: price > 0, valid dates, non-null IDs)
+# Valid rows go to staging. Invalid rows are APPENDED to public.rejected_rows
+# with the reason and the full original row, so nothing is lost.
+# ══════════════════════════════════════════════
+VALID_DATE_MIN = pd.Timestamp("2020-01-01")
+VALID_DATE_MAX = pd.Timestamp("2030-12-31")
+
+VALIDATION_RULES = {
+    "master_data": {
+        "not_null": ["MedicineID"],
+        "positive": ["RecommendedRetailPriceUSD"],
+        "valid_dates": ["EffectiveFromDate"],   # launch dates can be older than 2020
+    },
+    "pharmacy_sales": {
+        "not_null": ["SalesTransactionID", "MedicineID", "PharmacyID"],
+        "positive": ["UnitRetailPriceUSD"],
+        "dates": ["SalesDate"],
+    },
+    "hospital_demand": {
+        "not_null": ["HospitalDemandRecordID", "MedicineID", "HospitalID"],
+        "non_negative": ["ForecastDemandPacks", "ConsumedQuantityPacks", "UnfulfilledDemandPacks"],
+        "dates": ["DemandMonth"],
+    },
+}
+
+
+def parse_date(series):
+    """ISO dates (2026-04-01) first, then dd/mm/yyyy. Bad values become NaT, never an error."""
+    iso = pd.to_datetime(series, format="ISO8601", errors="coerce")
+    dmy = pd.to_datetime(series, format="mixed", dayfirst=True, errors="coerce")
+    return iso.fillna(dmy)
+
+
+def validate_and_split(df, table_name, batch_folder, engine):
+    """Return only the valid rows. Invalid rows are APPENDED to public.rejected_rows."""
+    rules = VALIDATION_RULES[table_name]
+    checks = []
+    for col in rules.get("not_null", []):
+        blank = df[col].isna() | (df[col].astype(str).str.strip() == "")
+        checks.append((blank, f"{col} is null"))
+    for col in rules.get("positive", []):
+        val = pd.to_numeric(df[col], errors="coerce")
+        checks.append((val.isna() | (val <= 0), f"{col} is not > 0"))
+    for col in rules.get("non_negative", []):
+        val = pd.to_numeric(df[col], errors="coerce")
+        checks.append((val.isna() | (val < 0), f"{col} is negative or not a number"))
+    for col in rules.get("dates", []):
+        d = parse_date(df[col])
+        bad_date = d.isna() | (d < VALID_DATE_MIN) | (d > VALID_DATE_MAX)
+        checks.append((bad_date, f"{col} is not a valid date in 2020-2030"))
+    for col in rules.get("valid_dates", []):
+        checks.append((parse_date(df[col]).isna(), f"{col} is not a valid date"))
+
+    reason = pd.Series("", index=df.index, dtype="object")
+    for mask, text in checks:
+        reason = reason.where(~mask, reason + text + "; ")
+    bad_mask = reason != ""
+
+    good, bad = df[~bad_mask], df[bad_mask]
+    if len(bad):
+        rejected = pd.DataFrame({
+            "TableName": table_name,
+            "BatchFolder": batch_folder,
+            "Reason": reason[bad_mask].str.rstrip("; ").to_numpy(),
+            "RowData": bad.astype(str).apply(lambda r: r.to_json(), axis=1).to_numpy(),
+            "RejectedAt": datetime.now(),
+        })
+        # append only: creates the table on first use, never drops or replaces it
+        rejected.to_sql("rejected_rows", engine, schema="public",
+                        if_exists="append", index=False)
+
+    log_metric("validation", {
+        "TableName": table_name,
+        "BatchFolder": batch_folder,
+        "RowsRead": len(df),
+        "RowsValid": len(good),
+        "RowsRejected": len(bad),
+        "RejectionRatePct": round(len(bad) * 100 / max(len(df), 1), 2),
+    })
+    print(f"Validation {table_name}: {len(good):,} valid, {len(bad):,} rejected")
+    if len(bad):
+        print(reason[bad_mask].value_counts().head(10).to_string())
+    return good
+
+
+# ══════════════════════════════════════════════
 # Task: Check source files exist (FileSensor fallback)
 # ══════════════════════════════════════════════
 
@@ -161,6 +247,7 @@ def load_master_data(**context):
     engine = create_engine(STAGING_CONN)
     start = time.time()
     df = smart_read(filepath)
+    df = validate_and_split(df, "master_data", batch_folder, engine)
     # Append new batch data (DWH accumulates historical data)
     df.to_sql("master_data", engine, schema="public",
               if_exists="append", index=False)
@@ -188,6 +275,7 @@ def load_pharmacy_sales(**context):
     engine = create_engine(STAGING_CONN)
     start = time.time()
     df = smart_read(filepath)
+    df = validate_and_split(df, "pharmacy_sales", batch_folder, engine)
     df.to_sql("pharmacy_sales", engine, schema="public",
               if_exists="append", index=False, chunksize=50000)
     elapsed = time.time() - start
@@ -214,6 +302,7 @@ def load_hospital_demand(**context):
     engine = create_engine(STAGING_CONN)
     start = time.time()
     df = smart_read(filepath)
+    df = validate_and_split(df, "hospital_demand", batch_folder, engine)
     df.to_sql("hospital_demand", engine, schema="public",
               if_exists="append", index=False)
     elapsed = time.time() - start
@@ -275,8 +364,15 @@ def ingest_iot_streaming(**context):
         if col in df_valid.columns:
             df_valid[col] = df_valid[col].astype(str)
 
-    # Drop and recreate table to avoid type mismatches from prior runs
-    engine.execute("DROP TABLE IF EXISTS public.iot_streaming")
+    # Append only (the old DROP TABLE wiped earlier waves). If the table already
+    # exists, keep only the columns it has so a new column can't break the insert.
+    insp = inspect(engine)
+    if insp.has_table("iot_streaming", schema="public"):
+        existing_cols = [c["name"] for c in insp.get_columns("iot_streaming", schema="public")]
+        extra_cols = [c for c in df_valid.columns if c not in existing_cols]
+        if extra_cols:
+            print(f"  New columns not in iot_streaming, skipped: {extra_cols}")
+            df_valid = df_valid.drop(columns=extra_cols)
 
     df_valid.to_sql("iot_streaming", engine, schema="public",
                     if_exists="append", index=False, chunksize=10000)
@@ -417,6 +513,7 @@ def sync_metrics_to_postgres(**context):
         "ingestion_metrics": os.path.join(METRICS_DIR, "ingestion_metrics.csv"),
         "streaming_metrics": os.path.join(METRICS_DIR, "streaming_metrics.csv"),
         "storage_metrics": os.path.join(METRICS_DIR, "storage_metrics.csv"),
+        "validation_metrics": os.path.join(METRICS_DIR, "validation_metrics.csv"),
     }
 
     for table_name, csv_path in metrics_files.items():
