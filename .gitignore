@@ -18,3 +18,4 @@ __pycache__/
 .env
 *.duckdb
 ClarityPharma_SDI.pbix
+SDI.pbix
