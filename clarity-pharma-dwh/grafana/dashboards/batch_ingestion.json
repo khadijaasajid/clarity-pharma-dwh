@@ -1,76 +1,1990 @@
 {
-  "dashboard": {
-    "title": "Batch Ingestion Dashboard",
-    "tags": ["clarity-pharma", "ingestion"],
-    "timezone": "browser",
-    "panels": [
+  "annotations": {
+    "list": [
       {
-        "id": 1,
-        "title": "Rows Loaded per Table",
-        "type": "barchart",
-        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
-        "datasource": {"type": "postgres", "uid": "${DS_POSTGRESQL_STAGING}"},
-        "targets": [{
-          "rawSql": "SELECT \"TableName\", \"RowsLoaded\" FROM ingestion_metrics ORDER BY \"MeasuredAt\"",
-          "format": "table",
-          "refId": "A"
-        }],
-        "fieldConfig": {
-          "defaults": {"color": {"mode": "palette-classic"}},
-          "overrides": []
-        }
-      },
-      {
-        "id": 2,
-        "title": "Load Time per Table (seconds)",
-        "type": "barchart",
-        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-        "datasource": {"type": "postgres", "uid": "${DS_POSTGRESQL_STAGING}"},
-        "targets": [{
-          "rawSql": "SELECT \"TableName\", \"LoadTimeSec\" FROM ingestion_metrics ORDER BY \"MeasuredAt\"",
-          "format": "table",
-          "refId": "A"
-        }]
-      },
-      {
-        "id": 3,
-        "title": "Throughput (Rows/Sec)",
-        "type": "barchart",
-        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
-        "datasource": {"type": "postgres", "uid": "${DS_POSTGRESQL_STAGING}"},
-        "targets": [{
-          "rawSql": "SELECT \"TableName\", \"BatchFolder\", \"ThroughputRowsPerSec\" FROM ingestion_metrics ORDER BY \"MeasuredAt\"",
-          "format": "table",
-          "refId": "A"
-        }]
-      },
-      {
-        "id": 4,
-        "title": "File Size (MB)",
-        "type": "barchart",
-        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
-        "datasource": {"type": "postgres", "uid": "${DS_POSTGRESQL_STAGING}"},
-        "targets": [{
-          "rawSql": "SELECT \"TableName\", \"BatchFolder\", \"FileSizeMB\" FROM ingestion_metrics ORDER BY \"MeasuredAt\"",
-          "format": "table",
-          "refId": "A"
-        }]
-      },
-      {
-        "id": 5,
-        "title": "Ingestion Metrics Table",
-        "type": "table",
-        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 16},
-        "datasource": {"type": "postgres", "uid": "${DS_POSTGRESQL_STAGING}"},
-        "targets": [{
-          "rawSql": "SELECT \"TableName\", \"BatchFolder\", \"RowsLoaded\", \"LoadTimeSec\", \"FileSizeMB\", \"ThroughputRowsPerSec\", \"Status\", \"MeasuredAt\" FROM ingestion_metrics ORDER BY \"MeasuredAt\"",
-          "format": "table",
-          "refId": "A"
-        }]
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
       }
-    ],
-    "schemaVersion": 38,
-    "version": 1
+    ]
   },
-  "overwrite": true
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": 2,
+  "links": [],
+  "liveNow": true,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 40,
+      "panels": [],
+      "title": "Key metrics · SDI + Inventory (top: loads · bottom: inventory quality & KPI query speed)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 1
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(DISTINCT \"BatchFolder\") AS \"Batches\" FROM (SELECT * FROM (SELECT \"TableName\", \"BatchFolder\", \"RowsLoaded\", \"LoadTimeSec\", \"FileSizeMB\", \"ThroughputRowsPerSec\", \"Status\", \"MeasuredAt\"::text AS \"MeasuredAt\", 'SDI' AS \"Mart\" FROM ingestion_metrics WHERE \"TableName\" NOT LIKE 'inv\\_%' UNION ALL SELECT r.\"TableName\", r.\"Wave\", r.\"RowsInserted\", r.\"LoadTimeSec\", COALESCE(z.\"FileSizeMB\", s.\"FileSizeMB\"), ROUND((r.\"RowsInserted\" / GREATEST(r.\"LoadTimeSec\", 0.01))::numeric, 0)::float8, 'SUCCESS', r.\"MeasuredAt\"::text, 'Inventory' FROM (SELECT DISTINCT ON (\"Wave\", \"TableName\") * FROM inv_load_reconciliation ORDER BY \"Wave\", \"TableName\", (\"RowsInserted\" > 0) DESC, \"MeasuredAt\" DESC) r LEFT JOIN (SELECT \"Wave\", \"TableName\", MAX((to_jsonb(x) ->> 'FileSizeMB')::float8) AS \"FileSizeMB\" FROM inv_load_reconciliation x GROUP BY 1, 2) z ON z.\"Wave\" = r.\"Wave\" AND z.\"TableName\" = r.\"TableName\" LEFT JOIN (SELECT \"BatchFolder\", \"TableName\", MAX(\"FileSizeMB\") AS \"FileSizeMB\" FROM ingestion_metrics WHERE \"TableName\" LIKE 'inv\\_%' GROUP BY 1, 2) s ON s.\"BatchFolder\" = r.\"Wave\" AND s.\"TableName\" = r.\"TableName\") im WHERE \"Mart\" IN (${Mart:sqlstring})) ingestion_metrics",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Batches processed",
+      "type": "stat",
+      "description": "Distinct waves loaded (all waves, not filtered by Batch)."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "locale"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 1
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT SUM(\"RowsLoaded\") AS \"Total Rows\" FROM (SELECT * FROM (SELECT \"TableName\", \"BatchFolder\", \"RowsLoaded\", \"LoadTimeSec\", \"FileSizeMB\", \"ThroughputRowsPerSec\", \"Status\", \"MeasuredAt\"::text AS \"MeasuredAt\", 'SDI' AS \"Mart\" FROM ingestion_metrics WHERE \"TableName\" NOT LIKE 'inv\\_%' UNION ALL SELECT r.\"TableName\", r.\"Wave\", r.\"RowsInserted\", r.\"LoadTimeSec\", COALESCE(z.\"FileSizeMB\", s.\"FileSizeMB\"), ROUND((r.\"RowsInserted\" / GREATEST(r.\"LoadTimeSec\", 0.01))::numeric, 0)::float8, 'SUCCESS', r.\"MeasuredAt\"::text, 'Inventory' FROM (SELECT DISTINCT ON (\"Wave\", \"TableName\") * FROM inv_load_reconciliation ORDER BY \"Wave\", \"TableName\", (\"RowsInserted\" > 0) DESC, \"MeasuredAt\" DESC) r LEFT JOIN (SELECT \"Wave\", \"TableName\", MAX((to_jsonb(x) ->> 'FileSizeMB')::float8) AS \"FileSizeMB\" FROM inv_load_reconciliation x GROUP BY 1, 2) z ON z.\"Wave\" = r.\"Wave\" AND z.\"TableName\" = r.\"TableName\" LEFT JOIN (SELECT \"BatchFolder\", \"TableName\", MAX(\"FileSizeMB\") AS \"FileSizeMB\" FROM ingestion_metrics WHERE \"TableName\" LIKE 'inv\\_%' GROUP BY 1, 2) s ON s.\"BatchFolder\" = r.\"Wave\" AND s.\"TableName\" = r.\"TableName\") im WHERE \"Mart\" IN (${Mart:sqlstring})) ingestion_metrics\r\nWHERE \"BatchFolder\" IN (${Batch:sqlstring})",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Total Rows",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "rowsps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 1
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(AVG(\"ThroughputRowsPerSec\")::numeric, 0) AS \"Rows/Sec\" FROM (SELECT * FROM (SELECT \"TableName\", \"BatchFolder\", \"RowsLoaded\", \"LoadTimeSec\", \"FileSizeMB\", \"ThroughputRowsPerSec\", \"Status\", \"MeasuredAt\"::text AS \"MeasuredAt\", 'SDI' AS \"Mart\" FROM ingestion_metrics WHERE \"TableName\" NOT LIKE 'inv\\_%' UNION ALL SELECT r.\"TableName\", r.\"Wave\", r.\"RowsInserted\", r.\"LoadTimeSec\", COALESCE(z.\"FileSizeMB\", s.\"FileSizeMB\"), ROUND((r.\"RowsInserted\" / GREATEST(r.\"LoadTimeSec\", 0.01))::numeric, 0)::float8, 'SUCCESS', r.\"MeasuredAt\"::text, 'Inventory' FROM (SELECT DISTINCT ON (\"Wave\", \"TableName\") * FROM inv_load_reconciliation ORDER BY \"Wave\", \"TableName\", (\"RowsInserted\" > 0) DESC, \"MeasuredAt\" DESC) r LEFT JOIN (SELECT \"Wave\", \"TableName\", MAX((to_jsonb(x) ->> 'FileSizeMB')::float8) AS \"FileSizeMB\" FROM inv_load_reconciliation x GROUP BY 1, 2) z ON z.\"Wave\" = r.\"Wave\" AND z.\"TableName\" = r.\"TableName\" LEFT JOIN (SELECT \"BatchFolder\", \"TableName\", MAX(\"FileSizeMB\") AS \"FileSizeMB\" FROM ingestion_metrics WHERE \"TableName\" LIKE 'inv\\_%' GROUP BY 1, 2) s ON s.\"BatchFolder\" = r.\"Wave\" AND s.\"TableName\" = r.\"TableName\") im WHERE \"Mart\" IN (${Mart:sqlstring})) ingestion_metrics",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Avg Throughput",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 1
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(SUM(\"LoadTimeSec\")::numeric, 2) AS \"Total Load Time\" FROM (SELECT * FROM (SELECT \"TableName\", \"BatchFolder\", \"RowsLoaded\", \"LoadTimeSec\", \"FileSizeMB\", \"ThroughputRowsPerSec\", \"Status\", \"MeasuredAt\"::text AS \"MeasuredAt\", 'SDI' AS \"Mart\" FROM ingestion_metrics WHERE \"TableName\" NOT LIKE 'inv\\_%' UNION ALL SELECT r.\"TableName\", r.\"Wave\", r.\"RowsInserted\", r.\"LoadTimeSec\", COALESCE(z.\"FileSizeMB\", s.\"FileSizeMB\"), ROUND((r.\"RowsInserted\" / GREATEST(r.\"LoadTimeSec\", 0.01))::numeric, 0)::float8, 'SUCCESS', r.\"MeasuredAt\"::text, 'Inventory' FROM (SELECT DISTINCT ON (\"Wave\", \"TableName\") * FROM inv_load_reconciliation ORDER BY \"Wave\", \"TableName\", (\"RowsInserted\" > 0) DESC, \"MeasuredAt\" DESC) r LEFT JOIN (SELECT \"Wave\", \"TableName\", MAX((to_jsonb(x) ->> 'FileSizeMB')::float8) AS \"FileSizeMB\" FROM inv_load_reconciliation x GROUP BY 1, 2) z ON z.\"Wave\" = r.\"Wave\" AND z.\"TableName\" = r.\"TableName\" LEFT JOIN (SELECT \"BatchFolder\", \"TableName\", MAX(\"FileSizeMB\") AS \"FileSizeMB\" FROM ingestion_metrics WHERE \"TableName\" LIKE 'inv\\_%' GROUP BY 1, 2) s ON s.\"BatchFolder\" = r.\"Wave\" AND s.\"TableName\" = r.\"TableName\") im WHERE \"Mart\" IN (${Mart:sqlstring})) ingestion_metrics\r\nWHERE \"BatchFolder\" IN (${Batch:sqlstring})",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Total Load Time",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "decmbytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 1
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(SUM(\"FileSizeMB\")::numeric, 0) AS \"Total MB\" FROM (SELECT * FROM (SELECT \"TableName\", \"BatchFolder\", \"RowsLoaded\", \"LoadTimeSec\", \"FileSizeMB\", \"ThroughputRowsPerSec\", \"Status\", \"MeasuredAt\"::text AS \"MeasuredAt\", 'SDI' AS \"Mart\" FROM ingestion_metrics WHERE \"TableName\" NOT LIKE 'inv\\_%' UNION ALL SELECT r.\"TableName\", r.\"Wave\", r.\"RowsInserted\", r.\"LoadTimeSec\", COALESCE(z.\"FileSizeMB\", s.\"FileSizeMB\"), ROUND((r.\"RowsInserted\" / GREATEST(r.\"LoadTimeSec\", 0.01))::numeric, 0)::float8, 'SUCCESS', r.\"MeasuredAt\"::text, 'Inventory' FROM (SELECT DISTINCT ON (\"Wave\", \"TableName\") * FROM inv_load_reconciliation ORDER BY \"Wave\", \"TableName\", (\"RowsInserted\" > 0) DESC, \"MeasuredAt\" DESC) r LEFT JOIN (SELECT \"Wave\", \"TableName\", MAX((to_jsonb(x) ->> 'FileSizeMB')::float8) AS \"FileSizeMB\" FROM inv_load_reconciliation x GROUP BY 1, 2) z ON z.\"Wave\" = r.\"Wave\" AND z.\"TableName\" = r.\"TableName\" LEFT JOIN (SELECT \"BatchFolder\", \"TableName\", MAX(\"FileSizeMB\") AS \"FileSizeMB\" FROM ingestion_metrics WHERE \"TableName\" LIKE 'inv\\_%' GROUP BY 1, 2) s ON s.\"BatchFolder\" = r.\"Wave\" AND s.\"TableName\" = r.\"TableName\") im WHERE \"Mart\" IN (${Mart:sqlstring})) ingestion_metrics\r\nWHERE \"BatchFolder\" IN (${Batch:sqlstring})",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Total Data Ingested",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 95
+              },
+              {
+                "color": "green",
+                "value": 100
+              }
+            ]
+          },
+          "unit": "percent",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 1
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(COUNT(CASE WHEN \"Status\" = 'SUCCESS' THEN 1 END) * 100.0 / COUNT(*), 1) AS \"Success %\" FROM (SELECT * FROM (SELECT \"TableName\", \"BatchFolder\", \"RowsLoaded\", \"LoadTimeSec\", \"FileSizeMB\", \"ThroughputRowsPerSec\", \"Status\", \"MeasuredAt\"::text AS \"MeasuredAt\", 'SDI' AS \"Mart\" FROM ingestion_metrics WHERE \"TableName\" NOT LIKE 'inv\\_%' UNION ALL SELECT r.\"TableName\", r.\"Wave\", r.\"RowsInserted\", r.\"LoadTimeSec\", COALESCE(z.\"FileSizeMB\", s.\"FileSizeMB\"), ROUND((r.\"RowsInserted\" / GREATEST(r.\"LoadTimeSec\", 0.01))::numeric, 0)::float8, 'SUCCESS', r.\"MeasuredAt\"::text, 'Inventory' FROM (SELECT DISTINCT ON (\"Wave\", \"TableName\") * FROM inv_load_reconciliation ORDER BY \"Wave\", \"TableName\", (\"RowsInserted\" > 0) DESC, \"MeasuredAt\" DESC) r LEFT JOIN (SELECT \"Wave\", \"TableName\", MAX((to_jsonb(x) ->> 'FileSizeMB')::float8) AS \"FileSizeMB\" FROM inv_load_reconciliation x GROUP BY 1, 2) z ON z.\"Wave\" = r.\"Wave\" AND z.\"TableName\" = r.\"TableName\" LEFT JOIN (SELECT \"BatchFolder\", \"TableName\", MAX(\"FileSizeMB\") AS \"FileSizeMB\" FROM ingestion_metrics WHERE \"TableName\" LIKE 'inv\\_%' GROUP BY 1, 2) s ON s.\"BatchFolder\" = r.\"Wave\" AND s.\"TableName\" = r.\"TableName\") im WHERE \"Mart\" IN (${Mart:sqlstring})) ingestion_metrics",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Success Rate",
+      "type": "stat",
+      "description": "Loads with Status SUCCESS. Green = 100%, amber 95–99.9%, red below 95%."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "Inventory data checks (dag_04 to dag_06) with no error, latest run of each stage. Warnings count as passed and are shown next to it.",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 95
+              },
+              {
+                "color": "green",
+                "value": 100
+              }
+            ]
+          },
+          "unit": "percent",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 5
+      },
+      "id": 11,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(COUNT(CASE WHEN \"Status\" <> 'FAIL' THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0), 1) AS \"Checks passed %\" FROM (SELECT c.* FROM (SELECT 'source files' AS \"Stage\", \"Wave\", \"RunID\"::text AS \"RunID\", \"SourceFile\" AS \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text AS \"MeasuredAt\" FROM inv_source_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"TableName\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_staging_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_dwh_check_metrics) c JOIN (SELECT DISTINCT ON (CASE WHEN \"Stage\" LIKE 'dag06%' THEN '*' ELSE \"Wave\" END, \"Stage\") \"Wave\", \"Stage\", \"RunID\" FROM (SELECT 'source files' AS \"Stage\", \"Wave\", \"RunID\"::text AS \"RunID\", \"SourceFile\" AS \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text AS \"MeasuredAt\" FROM inv_source_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"TableName\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_staging_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_dwh_check_metrics) x ORDER BY CASE WHEN \"Stage\" LIKE 'dag06%' THEN '*' ELSE \"Wave\" END, \"Stage\", \"MeasuredAt\" DESC) l USING (\"Wave\", \"Stage\", \"RunID\") WHERE c.\"Status\" <> 'INFO') lc WHERE (\"Wave\" IN (${Batch:sqlstring}) OR \"Stage\" LIKE 'dag06%')",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Checks Passed",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "Failed ERROR checks stop the DAG. Warnings don't.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errors"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Warnings"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 4,
+        "y": 5
+      },
+      "id": 12,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE \"Status\" = 'FAIL') AS \"Errors\", COUNT(*) FILTER (WHERE \"Status\" = 'WARN') AS \"Warnings\" FROM (SELECT c.* FROM (SELECT 'source files' AS \"Stage\", \"Wave\", \"RunID\"::text AS \"RunID\", \"SourceFile\" AS \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text AS \"MeasuredAt\" FROM inv_source_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"TableName\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_staging_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_dwh_check_metrics) c JOIN (SELECT DISTINCT ON (CASE WHEN \"Stage\" LIKE 'dag06%' THEN '*' ELSE \"Wave\" END, \"Stage\") \"Wave\", \"Stage\", \"RunID\" FROM (SELECT 'source files' AS \"Stage\", \"Wave\", \"RunID\"::text AS \"RunID\", \"SourceFile\" AS \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text AS \"MeasuredAt\" FROM inv_source_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"TableName\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_staging_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_dwh_check_metrics) x ORDER BY CASE WHEN \"Stage\" LIKE 'dag06%' THEN '*' ELSE \"Wave\" END, \"Stage\", \"MeasuredAt\" DESC) l USING (\"Wave\", \"Stage\", \"RunID\") WHERE c.\"Status\" <> 'INFO') lc WHERE (\"Wave\" IN (${Batch:sqlstring}) OR \"Stage\" LIKE 'dag06%')",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Check Errors / Warnings",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "Inventory rows rejected by dag_04 validation. The rows are kept in rejected_rows.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "locale"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 10,
+        "y": 5
+      },
+      "id": 13,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(SUM(\"RowsRejected\"), 0) AS \"Rows rejected\" FROM (SELECT DISTINCT ON (\"Wave\", \"TableName\") * FROM inv_load_reconciliation ORDER BY \"Wave\", \"TableName\", (\"RowsInserted\" > 0) DESC, \"MeasuredAt\" DESC) r WHERE \"Wave\" IN (${Batch:sqlstring})",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Rows Rejected",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "dag_06 KPI queries on the whole inventory mart, latest run (not filtered by Batch). Green < 100 ms, amber 100–500 ms, red > 500 ms.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "dag_06 not run",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 100
+              },
+              {
+                "color": "red",
+                "value": 500
+              }
+            ]
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 14,
+        "y": 5
+      },
+      "id": 14,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(AVG(\"ExecutionTimeMs\")::numeric, 1) AS \"Avg ms\" FROM (SELECT q.* FROM inv_query_performance_log q WHERE q.\"RunID\" = (SELECT \"RunID\" FROM inv_query_performance_log ORDER BY \"ExecutedAt\" DESC LIMIT 1)) k",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Avg KPI Query Time",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "Slowest dag_06 KPI query, latest run (not filtered by Batch). Green < 250 ms, amber 250–1000 ms, red > 1 s.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "dag_06 not run",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 250
+              },
+              {
+                "color": "red",
+                "value": 1000
+              }
+            ]
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 19,
+        "y": 5
+      },
+      "id": 15,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(MAX(\"ExecutionTimeMs\")::numeric, 1) AS \"Max ms\" FROM (SELECT q.* FROM inv_query_performance_log q WHERE q.\"RunID\" = (SELECT \"RunID\" FROM inv_query_performance_log ORDER BY \"ExecutedAt\" DESC LIMIT 1)) k",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Max KPI Query Time",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "id": 41,
+      "panels": [],
+      "title": "Load performance by table",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3274D9"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "rowsps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mart"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "SDI": {
+                        "color": "#3274D9",
+                        "index": 0,
+                        "text": "SDI"
+                      },
+                      "Inventory": {
+                        "color": "#FF9830",
+                        "index": 1,
+                        "text": "Inventory"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "id": 7,
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.97,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "colorByField": "Mart",
+        "xField": "TableName"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"TableName\", MIN(\"Mart\") AS \"Mart\", ROUND(AVG(\"ThroughputRowsPerSec\")::numeric, 0) AS \"ThroughputRowsPerSec\" FROM (SELECT * FROM (SELECT \"TableName\", \"BatchFolder\", \"RowsLoaded\", \"LoadTimeSec\", \"FileSizeMB\", \"ThroughputRowsPerSec\", \"Status\", \"MeasuredAt\"::text AS \"MeasuredAt\", 'SDI' AS \"Mart\" FROM ingestion_metrics WHERE \"TableName\" NOT LIKE 'inv\\_%' UNION ALL SELECT r.\"TableName\", r.\"Wave\", r.\"RowsInserted\", r.\"LoadTimeSec\", COALESCE(z.\"FileSizeMB\", s.\"FileSizeMB\"), ROUND((r.\"RowsInserted\" / GREATEST(r.\"LoadTimeSec\", 0.01))::numeric, 0)::float8, 'SUCCESS', r.\"MeasuredAt\"::text, 'Inventory' FROM (SELECT DISTINCT ON (\"Wave\", \"TableName\") * FROM inv_load_reconciliation ORDER BY \"Wave\", \"TableName\", (\"RowsInserted\" > 0) DESC, \"MeasuredAt\" DESC) r LEFT JOIN (SELECT \"Wave\", \"TableName\", MAX((to_jsonb(x) ->> 'FileSizeMB')::float8) AS \"FileSizeMB\" FROM inv_load_reconciliation x GROUP BY 1, 2) z ON z.\"Wave\" = r.\"Wave\" AND z.\"TableName\" = r.\"TableName\" LEFT JOIN (SELECT \"BatchFolder\", \"TableName\", MAX(\"FileSizeMB\") AS \"FileSizeMB\" FROM ingestion_metrics WHERE \"TableName\" LIKE 'inv\\_%' GROUP BY 1, 2) s ON s.\"BatchFolder\" = r.\"Wave\" AND s.\"TableName\" = r.\"TableName\") im WHERE \"Mart\" IN (${Mart:sqlstring})) ingestion_metrics \r\nWHERE \"BatchFolder\" IN (${Batch:sqlstring})\r\nGROUP BY \"TableName\" ORDER BY \"ThroughputRowsPerSec\" DESC",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Throughput (rows/s) · blue SDI, amber Inventory",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3274D9"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mart"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "SDI": {
+                        "color": "#3274D9",
+                        "index": 0,
+                        "text": "SDI"
+                      },
+                      "Inventory": {
+                        "color": "#FF9830",
+                        "index": 1,
+                        "text": "Inventory"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      },
+      "id": 8,
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.97,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "colorByField": "Mart",
+        "xField": "TableName"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"TableName\", MIN(\"Mart\") AS \"Mart\", SUM(\"LoadTimeSec\") AS \"LoadTimeSec\" FROM (SELECT * FROM (SELECT \"TableName\", \"BatchFolder\", \"RowsLoaded\", \"LoadTimeSec\", \"FileSizeMB\", \"ThroughputRowsPerSec\", \"Status\", \"MeasuredAt\"::text AS \"MeasuredAt\", 'SDI' AS \"Mart\" FROM ingestion_metrics WHERE \"TableName\" NOT LIKE 'inv\\_%' UNION ALL SELECT r.\"TableName\", r.\"Wave\", r.\"RowsInserted\", r.\"LoadTimeSec\", COALESCE(z.\"FileSizeMB\", s.\"FileSizeMB\"), ROUND((r.\"RowsInserted\" / GREATEST(r.\"LoadTimeSec\", 0.01))::numeric, 0)::float8, 'SUCCESS', r.\"MeasuredAt\"::text, 'Inventory' FROM (SELECT DISTINCT ON (\"Wave\", \"TableName\") * FROM inv_load_reconciliation ORDER BY \"Wave\", \"TableName\", (\"RowsInserted\" > 0) DESC, \"MeasuredAt\" DESC) r LEFT JOIN (SELECT \"Wave\", \"TableName\", MAX((to_jsonb(x) ->> 'FileSizeMB')::float8) AS \"FileSizeMB\" FROM inv_load_reconciliation x GROUP BY 1, 2) z ON z.\"Wave\" = r.\"Wave\" AND z.\"TableName\" = r.\"TableName\" LEFT JOIN (SELECT \"BatchFolder\", \"TableName\", MAX(\"FileSizeMB\") AS \"FileSizeMB\" FROM ingestion_metrics WHERE \"TableName\" LIKE 'inv\\_%' GROUP BY 1, 2) s ON s.\"BatchFolder\" = r.\"Wave\" AND s.\"TableName\" = r.\"TableName\") im WHERE \"Mart\" IN (${Mart:sqlstring})) ingestion_metrics \r\nWHERE \"BatchFolder\" IN (${Batch:sqlstring})\r\nGROUP BY \"TableName\" ORDER BY \"LoadTimeSec\" DESC",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Load Time (s) · blue SDI, amber Inventory",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mart"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "SDI": {
+                        "color": "#3274D9",
+                        "index": 0,
+                        "text": "SDI"
+                      },
+                      "Inventory": {
+                        "color": "#FF9830",
+                        "index": 1,
+                        "text": "Inventory"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total Rows"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Load Time (s)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Size (MB)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "decmbytes"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg Throughput"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "rowsps"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "id": 9,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"Mart\", \"TableName\" AS \"Table\", COUNT(*) AS \"Batches\", SUM(\"RowsLoaded\") AS \"Total Rows\", ROUND(SUM(\"LoadTimeSec\")::numeric, 2) AS \"Load Time (s)\", ROUND(SUM(\"FileSizeMB\")::numeric, 2) AS \"Size (MB)\", ROUND(AVG(\"ThroughputRowsPerSec\")::numeric, 0) AS \"Avg Throughput\" FROM (SELECT * FROM (SELECT \"TableName\", \"BatchFolder\", \"RowsLoaded\", \"LoadTimeSec\", \"FileSizeMB\", \"ThroughputRowsPerSec\", \"Status\", \"MeasuredAt\"::text AS \"MeasuredAt\", 'SDI' AS \"Mart\" FROM ingestion_metrics WHERE \"TableName\" NOT LIKE 'inv\\_%' UNION ALL SELECT r.\"TableName\", r.\"Wave\", r.\"RowsInserted\", r.\"LoadTimeSec\", COALESCE(z.\"FileSizeMB\", s.\"FileSizeMB\"), ROUND((r.\"RowsInserted\" / GREATEST(r.\"LoadTimeSec\", 0.01))::numeric, 0)::float8, 'SUCCESS', r.\"MeasuredAt\"::text, 'Inventory' FROM (SELECT DISTINCT ON (\"Wave\", \"TableName\") * FROM inv_load_reconciliation ORDER BY \"Wave\", \"TableName\", (\"RowsInserted\" > 0) DESC, \"MeasuredAt\" DESC) r LEFT JOIN (SELECT \"Wave\", \"TableName\", MAX((to_jsonb(x) ->> 'FileSizeMB')::float8) AS \"FileSizeMB\" FROM inv_load_reconciliation x GROUP BY 1, 2) z ON z.\"Wave\" = r.\"Wave\" AND z.\"TableName\" = r.\"TableName\" LEFT JOIN (SELECT \"BatchFolder\", \"TableName\", MAX(\"FileSizeMB\") AS \"FileSizeMB\" FROM ingestion_metrics WHERE \"TableName\" LIKE 'inv\\_%' GROUP BY 1, 2) s ON s.\"BatchFolder\" = r.\"Wave\" AND s.\"TableName\" = r.\"TableName\") im WHERE \"Mart\" IN (${Mart:sqlstring})) ingestion_metrics\r\nWHERE \"BatchFolder\" IN (${Batch:sqlstring})\r\n GROUP BY \"Mart\", \"TableName\" ORDER BY \"Mart\" DESC, \"Total Rows\" DESC",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Ingestion Summary Table",
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 28
+      },
+      "id": 10,
+      "panels": [],
+      "title": "Inventory data checks and KPI queries (detail)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "Pass / warn / fail counts per check stage, latest run.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pass"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#56A64B",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Warn"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#e0b400",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fail"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#c4162a",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 29
+      },
+      "id": 20,
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.97,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "horizontal",
+        "showValue": "never",
+        "stacking": "normal",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE WHEN \"Stage\" LIKE 'dag06\\_%' THEN 'dag_06 ' || SUBSTRING(\"Stage\" FROM 7) WHEN \"Stage\" IN ('source files', 'prepare_staging', 'load', 'post_load') THEN 'dag_04 ' || \"Stage\" ELSE 'dag_05 ' || \"Stage\" END AS \"Stage\", COUNT(CASE WHEN \"Status\" = 'PASS' THEN 1 END) AS \"Pass\", COUNT(CASE WHEN \"Status\" = 'WARN' THEN 1 END) AS \"Warn\", COUNT(CASE WHEN \"Status\" = 'FAIL' THEN 1 END) AS \"Fail\" FROM (SELECT c.* FROM (SELECT 'source files' AS \"Stage\", \"Wave\", \"RunID\"::text AS \"RunID\", \"SourceFile\" AS \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text AS \"MeasuredAt\" FROM inv_source_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"TableName\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_staging_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_dwh_check_metrics) c JOIN (SELECT DISTINCT ON (CASE WHEN \"Stage\" LIKE 'dag06%' THEN '*' ELSE \"Wave\" END, \"Stage\") \"Wave\", \"Stage\", \"RunID\" FROM (SELECT 'source files' AS \"Stage\", \"Wave\", \"RunID\"::text AS \"RunID\", \"SourceFile\" AS \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text AS \"MeasuredAt\" FROM inv_source_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"TableName\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_staging_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_dwh_check_metrics) x ORDER BY CASE WHEN \"Stage\" LIKE 'dag06%' THEN '*' ELSE \"Wave\" END, \"Stage\", \"MeasuredAt\" DESC) l USING (\"Wave\", \"Stage\", \"RunID\") WHERE c.\"Status\" <> 'INFO') lc WHERE (\"Wave\" IN (${Batch:sqlstring}) OR \"Stage\" LIKE 'dag06%') GROUP BY 1 ORDER BY MIN(CASE \"Stage\" WHEN 'source files' THEN 0 WHEN 'prepare_staging' THEN 1 WHEN 'load' THEN 2 WHEN 'post_load' THEN 3 WHEN 'check_inputs' THEN 4 WHEN 'create_inv_schema' THEN 5 WHEN 'load_dimensions' THEN 6 WHEN 'fact_replenishment' THEN 7 WHEN 'fact_inventory_snapshot' THEN 8 WHEN 'fact_stock_position' THEN 9 WHEN 'dq_checks' THEN 10 WHEN 'dag06_check_inputs' THEN 11 WHEN 'dag06_rekey' THEN 12 WHEN 'dag06_views' THEN 13 WHEN 'dag06_kpi_queries' THEN 14 WHEN 'dag06_exports' THEN 15 ELSE 99 END)",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Inventory Data Checks per Stage",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "dag_06 KPI queries on the whole inventory mart, latest run (not filtered by Batch).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 250
+              },
+              {
+                "color": "red",
+                "value": 1000
+              }
+            ]
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 29
+      },
+      "id": 21,
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.97,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"QueryName\", ROUND(AVG(\"ExecutionTimeMs\")::numeric, 1) AS \"ExecutionTimeMs\" FROM (SELECT q.* FROM inv_query_performance_log q WHERE q.\"RunID\" = (SELECT \"RunID\" FROM inv_query_performance_log ORDER BY \"ExecutedAt\" DESC LIMIT 1)) k GROUP BY \"QueryName\" ORDER BY 2 DESC",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Inventory KPI Query Time (ms), latest dag_06 run",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "Empty means every check passed in the latest run.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "FAIL": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "WARN": {
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed rows"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 39
+      },
+      "id": 22,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"Wave\", \"Stage\", \"Object\", \"CheckName\" AS \"Check\", \"Severity\", \"Status\", \"FailedRows\" AS \"Failed rows\", \"Detail\", \"MeasuredAt\" FROM (SELECT c.* FROM (SELECT 'source files' AS \"Stage\", \"Wave\", \"RunID\"::text AS \"RunID\", \"SourceFile\" AS \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text AS \"MeasuredAt\" FROM inv_source_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"TableName\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_staging_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_dwh_check_metrics) c JOIN (SELECT DISTINCT ON (CASE WHEN \"Stage\" LIKE 'dag06%' THEN '*' ELSE \"Wave\" END, \"Stage\") \"Wave\", \"Stage\", \"RunID\" FROM (SELECT 'source files' AS \"Stage\", \"Wave\", \"RunID\"::text AS \"RunID\", \"SourceFile\" AS \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text AS \"MeasuredAt\" FROM inv_source_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"TableName\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_staging_check_metrics UNION ALL SELECT \"Stage\", \"Wave\", \"RunID\", \"Object\", \"CheckName\", \"Severity\", \"Status\", \"FailedRows\", \"Detail\", \"MeasuredAt\"::text FROM inv_dwh_check_metrics) x ORDER BY CASE WHEN \"Stage\" LIKE 'dag06%' THEN '*' ELSE \"Wave\" END, \"Stage\", \"MeasuredAt\" DESC) l USING (\"Wave\", \"Stage\", \"RunID\") WHERE c.\"Status\" <> 'INFO') lc WHERE (\"Wave\" IN (${Batch:sqlstring}) OR \"Stage\" LIKE 'dag06%') AND \"Status\" <> 'PASS' ORDER BY \"MeasuredAt\" DESC",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Inventory checks that did not pass",
+      "type": "table"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "selected": false,
+          "text": "baseline",
+          "value": "baseline"
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "PA94CB00B4E2C0FBA"
+        },
+        "definition": "SELECT DISTINCT \"BatchFolder\" FROM public.ingestion_metrics UNION SELECT DISTINCT \"Wave\" FROM public.inv_load_reconciliation ORDER BY 1",
+        "hide": 1,
+        "includeAll": true,
+        "multi": false,
+        "name": "Batch",
+        "options": [],
+        "query": "SELECT DISTINCT \"BatchFolder\" FROM public.ingestion_metrics UNION SELECT DISTINCT \"Wave\" FROM public.inv_load_reconciliation ORDER BY 1",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "hide": 0,
+        "includeAll": true,
+        "label": "Mart",
+        "multi": true,
+        "name": "Mart",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "SDI",
+            "value": "SDI"
+          },
+          {
+            "selected": false,
+            "text": "Inventory",
+            "value": "Inventory"
+          }
+        ],
+        "query": "SDI,Inventory",
+        "queryValue": "",
+        "skipUrlSync": false,
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Batch Ingestion",
+  "uid": "c0de49a5-9e2d-4dd4-a470-565e7bf3e396",
+  "version": 17,
+  "weekStart": ""
 }

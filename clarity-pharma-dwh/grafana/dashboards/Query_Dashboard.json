@@ -1,0 +1,1104 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": 4,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS \"Total\" FROM (SELECT * FROM (SELECT 'SDI' AS \"Mart\", NULL::text AS \"Wave\", NULL::text AS \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text AS \"ExecutedAt\" FROM public.query_performance_log UNION ALL SELECT 'Inventory', \"Wave\", \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) AND CASE WHEN ${Run:sqlstring} = '__all' THEN TRUE WHEN ${Run:sqlstring} = '__latest' THEN \"RunID\" = (SELECT \"RunID\" FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) ORDER BY \"ExecutedAt\" DESC LIMIT 1) ELSE \"RunID\" = ${Run:sqlstring} END) u WHERE \"Mart\" IN (${Mart:sqlstring}) AND \"QueryName\" IN (${Query:sqlstring})) query_performance_log",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Total Queries Executed",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "green",
+                "value": 95
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 5,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(COUNT(CASE WHEN \"Status\" = 'SUCCESS' THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0), 0) AS \"Success %\" FROM (SELECT * FROM (SELECT 'SDI' AS \"Mart\", NULL::text AS \"Wave\", NULL::text AS \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text AS \"ExecutedAt\" FROM public.query_performance_log UNION ALL SELECT 'Inventory', \"Wave\", \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) AND CASE WHEN ${Run:sqlstring} = '__all' THEN TRUE WHEN ${Run:sqlstring} = '__latest' THEN \"RunID\" = (SELECT \"RunID\" FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) ORDER BY \"ExecutedAt\" DESC LIMIT 1) ELSE \"RunID\" = ${Run:sqlstring} END) u WHERE \"Mart\" IN (${Mart:sqlstring}) AND \"QueryName\" IN (${Query:sqlstring})) query_performance_log",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Success Rate (%)",
+      "type": "stat",
+      "description": "Share of logged queries with Status = SUCCESS. SDI's two deliberate test queries (Q9_FAIL_Missing_Column, Q10_FAIL_Missing_Table) always fail, so SDI on its own tops out below 100%."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#b07c00"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#8f6a00",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 10,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(COUNT(CASE WHEN \"Status\" = 'FAILED' THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0), 0) AS \"Error %\" FROM (SELECT * FROM (SELECT 'SDI' AS \"Mart\", NULL::text AS \"Wave\", NULL::text AS \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text AS \"ExecutedAt\" FROM public.query_performance_log UNION ALL SELECT 'Inventory', \"Wave\", \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) AND CASE WHEN ${Run:sqlstring} = '__all' THEN TRUE WHEN ${Run:sqlstring} = '__latest' THEN \"RunID\" = (SELECT \"RunID\" FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) ORDER BY \"ExecutedAt\" DESC LIMIT 1) ELSE \"RunID\" = ${Run:sqlstring} END) u WHERE \"Mart\" IN (${Mart:sqlstring}) AND \"QueryName\" IN (${Query:sqlstring})) query_performance_log",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Query Error Rate (%) incl. test queries",
+      "type": "stat",
+      "description": "Original error rate, all FAILED rows. In SDI this is driven by the two deliberate failure tests in dag_03 (Q9_FAIL_Missing_Column, Q10_FAIL_Missing_Table) that prove error logging works. See 'Unexpected Errors' for real failures."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 15,
+        "y": 0
+      },
+      "id": 30,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(CASE WHEN \"Status\" = 'FAILED' AND \"QueryName\" NOT LIKE '%\\_FAIL\\_%' THEN 1 END) AS \"Unexpected errors\" FROM (SELECT * FROM (SELECT 'SDI' AS \"Mart\", NULL::text AS \"Wave\", NULL::text AS \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text AS \"ExecutedAt\" FROM public.query_performance_log UNION ALL SELECT 'Inventory', \"Wave\", \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) AND CASE WHEN ${Run:sqlstring} = '__all' THEN TRUE WHEN ${Run:sqlstring} = '__latest' THEN \"RunID\" = (SELECT \"RunID\" FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) ORDER BY \"ExecutedAt\" DESC LIMIT 1) ELSE \"RunID\" = ${Run:sqlstring} END) u WHERE \"Mart\" IN (${Mart:sqlstring}) AND \"QueryName\" IN (${Query:sqlstring})) query_performance_log",
+          "refId": "A"
+        }
+      ],
+      "title": "Unexpected Errors",
+      "type": "stat",
+      "description": "FAILED queries excluding the deliberate *_FAIL_* test queries. Green 0 = no real query failures."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 19,
+        "y": 0
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(AVG(\"ExecutionTimeMs\")::numeric, 1) AS \"Avg ms\" FROM (SELECT * FROM (SELECT 'SDI' AS \"Mart\", NULL::text AS \"Wave\", NULL::text AS \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text AS \"ExecutedAt\" FROM public.query_performance_log UNION ALL SELECT 'Inventory', \"Wave\", \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) AND CASE WHEN ${Run:sqlstring} = '__all' THEN TRUE WHEN ${Run:sqlstring} = '__latest' THEN \"RunID\" = (SELECT \"RunID\" FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) ORDER BY \"ExecutedAt\" DESC LIMIT 1) ELSE \"RunID\" = ${Run:sqlstring} END) u WHERE \"Mart\" IN (${Mart:sqlstring}) AND \"QueryName\" IN (${Query:sqlstring})) query_performance_log",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Avg Execution Time (ms)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "Average per query over the runs in scope (one run unless Run = All runs). Log scale so the slow Q1 does not flatten the rest; bars are coloured by mart.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3274D9"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "log",
+              "log": 10
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "ms"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mart"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "SDI": {
+                        "color": "#3274D9",
+                        "index": 0,
+                        "text": "SDI"
+                      },
+                      "Inventory": {
+                        "color": "#FF9830",
+                        "index": 1,
+                        "text": "Inventory"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "id": 5,
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.97,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "colorByField": "Mart",
+        "xField": "QueryName"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"QueryName\", MIN(\"Mart\") AS \"Mart\", ROUND(AVG(\"ExecutionTimeMs\")::numeric, 2) AS \"Time (ms)\" FROM (SELECT * FROM (SELECT 'SDI' AS \"Mart\", NULL::text AS \"Wave\", NULL::text AS \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text AS \"ExecutedAt\" FROM public.query_performance_log UNION ALL SELECT 'Inventory', \"Wave\", \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) AND CASE WHEN ${Run:sqlstring} = '__all' THEN TRUE WHEN ${Run:sqlstring} = '__latest' THEN \"RunID\" = (SELECT \"RunID\" FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) ORDER BY \"ExecutedAt\" DESC LIMIT 1) ELSE \"RunID\" = ${Run:sqlstring} END) u WHERE \"Mart\" IN (${Mart:sqlstring}) AND \"QueryName\" IN (${Query:sqlstring})) query_performance_log GROUP BY \"QueryName\" ORDER BY 3 DESC",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Query Execution Time (ms, log scale) · blue SDI, amber Inventory",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "QueryName"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 278
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time (ms)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 104
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rows"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 83
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wave"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "SDI run",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "empty",
+                      "result": {
+                        "text": "SDI run",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mart"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "SDI": {
+                        "color": "#3274D9",
+                        "index": 0,
+                        "text": "SDI"
+                      },
+                      "Inventory": {
+                        "color": "#FF9830",
+                        "index": 1,
+                        "text": "Inventory"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "SUCCESS": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "FAILED": {
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time (ms)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rows"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "id": 6,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"Mart\", \"Wave\", \"QueryName\", \"ExecutionTimeMs\" AS \"Time (ms)\", \"Status\", \"RowsReturned\" AS \"Rows\", \"ExecutedAt\" FROM (SELECT * FROM (SELECT 'SDI' AS \"Mart\", NULL::text AS \"Wave\", NULL::text AS \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text AS \"ExecutedAt\" FROM public.query_performance_log UNION ALL SELECT 'Inventory', \"Wave\", \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"RowsReturned\", \"ExecutedAt\"::text FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) AND CASE WHEN ${Run:sqlstring} = '__all' THEN TRUE WHEN ${Run:sqlstring} = '__latest' THEN \"RunID\" = (SELECT \"RunID\" FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) ORDER BY \"ExecutedAt\" DESC LIMIT 1) ELSE \"RunID\" = ${Run:sqlstring} END) u WHERE \"Mart\" IN (${Mart:sqlstring}) AND \"QueryName\" IN (${Query:sqlstring})) query_performance_log ORDER BY \"ExecutionTimeMs\" DESC",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Query Execution Log",
+      "type": "table",
+      "description": "SDI keeps only its latest dag_03 run (no wave column), shown as 'SDI run'. Status FAILED on *_FAIL_* rows is expected."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "One bar group per pipeline run, oldest left. Successful queries only. Shows every run of the waves picked (ignores the Inventory run picker). SDI keeps only its latest run.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3274D9"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "ms"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SDI"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3274D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Inventory"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "id": 31,
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.97,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "auto",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 100,
+        "xField": "Run",
+        "xTickLabelMaxLength": 22
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"Run\", \"SDI\", \"Inventory\" FROM (SELECT CASE WHEN \"Mart\" = 'SDI' THEN 'SDI run' ELSE \"Wave\" END || ' | ' || to_char(MAX(\"ExecutedAt\"::timestamp), 'DD/MM HH24:MI') AS \"Run\", MAX(\"ExecutedAt\"::timestamp) AS t, ROUND(AVG(CASE WHEN \"Mart\" = 'SDI' THEN \"ExecutionTimeMs\" END)::numeric, 2) AS \"SDI\", ROUND(AVG(CASE WHEN \"Mart\" = 'Inventory' THEN \"ExecutionTimeMs\" END)::numeric, 2) AS \"Inventory\" FROM (SELECT 'SDI' AS \"Mart\", NULL::text AS \"Wave\", NULL::text AS \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"ExecutedAt\"::text AS \"ExecutedAt\" FROM public.query_performance_log UNION ALL SELECT 'Inventory', \"Wave\", \"RunID\", \"QueryName\", \"ExecutionTimeMs\", \"Status\", \"ExecutedAt\"::text FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring})) u WHERE \"Mart\" IN (${Mart:sqlstring}) AND \"QueryName\" IN (${Query:sqlstring}) AND \"Status\" = 'SUCCESS' GROUP BY \"Mart\", \"Wave\", \"RunID\") r ORDER BY t",
+          "refId": "A"
+        }
+      ],
+      "title": "Avg Query Time per Run (ms) · by mart",
+      "type": "barchart"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 38,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "hide": 0,
+        "includeAll": true,
+        "label": "Mart",
+        "multi": true,
+        "name": "Mart",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "SDI",
+            "value": "SDI"
+          },
+          {
+            "selected": false,
+            "text": "Inventory",
+            "value": "Inventory"
+          }
+        ],
+        "query": "SDI,Inventory",
+        "queryValue": "",
+        "skipUrlSync": false,
+        "type": "custom"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "PA94CB00B4E2C0FBA"
+        },
+        "definition": "Inventory wave",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Inventory wave",
+        "multi": true,
+        "name": "Batch",
+        "options": [],
+        "query": "SELECT DISTINCT \"Wave\" FROM public.inv_query_performance_log ORDER BY 1",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": "Latest run",
+          "value": "__latest"
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "PA94CB00B4E2C0FBA"
+        },
+        "definition": "Inventory run",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Inventory run",
+        "multi": false,
+        "name": "Run",
+        "options": [],
+        "query": "SELECT __text, __value FROM (SELECT 'Latest run' AS __text, '__latest' AS __value, 1 AS o, NULL::timestamp AS t UNION ALL SELECT 'All runs', '__all', 2, NULL UNION ALL SELECT \"Wave\" || ' | ' || to_char(MAX(\"ExecutedAt\"), 'YYYY-MM-DD HH24:MI') || ' | ' || \"RunID\", \"RunID\", 3, MAX(\"ExecutedAt\") FROM public.inv_query_performance_log WHERE \"Wave\" IN (${Batch:sqlstring}) GROUP BY \"Wave\", \"RunID\") r ORDER BY o, t DESC",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "PA94CB00B4E2C0FBA"
+        },
+        "definition": "Query",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Query",
+        "multi": true,
+        "name": "Query",
+        "options": [],
+        "query": "SELECT \"QueryName\" FROM public.query_performance_log WHERE 'SDI' IN (${Mart:sqlstring}) UNION SELECT \"QueryName\" FROM public.inv_query_performance_log WHERE 'Inventory' IN (${Mart:sqlstring}) ORDER BY 1",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 0,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Query Dashboard",
+  "uid": "ff334239-b71a-41c1-b1f6-e9e92f63e726",
+  "version": 6,
+  "weekStart": ""
+}

@@ -1,0 +1,948 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": 3,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "locale"
+        },
+        "overrides": []
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH src AS MATERIALIZED (SELECT * FROM (VALUES ('SDI', 'pharmacy_sales', 'live_sdi', 'pharmacy_sales', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.pharmacy_sales'), ('SDI', 'pharmacy_sales', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''pharmacy_sales'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'hospital_demand', 'live_sdi', 'hospital_demand', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.hospital_demand'), ('SDI', 'hospital_demand', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''hospital_demand'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'master_data', 'live_sdi', 'master_data', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.master_data'), ('SDI', 'master_data', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''master_data'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'iot_streaming', 'live_sdi', 'iot_streaming', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.iot_streaming'), ('SDI', 'iot_streaming', 'log_sdi', 'streaming_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"ValidRecords\") AS c FROM public.streaming_metrics GROUP BY 1'), ('Inventory', 'inv_manufacturing', 'live_inv', 'inv_manufacturing', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_manufacturing GROUP BY 1'), ('Inventory', 'inv_deliveries', 'live_inv', 'inv_deliveries', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_deliveries GROUP BY 1'), ('Inventory', 'inv_warehouse_snapshot', 'live_inv', 'inv_warehouse_snapshot', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_warehouse_snapshot GROUP BY 1')) v(mart, tbl, kind, need, q) WHERE to_regclass('public.' || need) IS NOT NULL AND to_regclass('public.' || tbl) IS NOT NULL AND mart IN (${Mart:sqlstring}) AND tbl IN (${Table:sqlstring})), raw AS (SELECT mart, tbl, kind, (xpath('/row/w/text()', r))[1]::text AS w, (xpath('/row/c/text()', r))[1]::text::numeric AS c FROM src, LATERAL unnest(xpath('/table/row', query_to_xml(src.q, false, false, ''))) r), tot AS (SELECT mart, tbl, SUM(c) AS total FROM raw WHERE kind <> 'log_sdi' GROUP BY 1, 2), sel AS (SELECT mart, tbl, SUM(c) AS n FROM raw WHERE CASE WHEN '__all' IN (${Batch:sqlstring}) THEN kind <> 'log_sdi' ELSE kind <> 'live_sdi' AND w IN (${Batch:sqlstring}) END GROUP BY 1, 2), cat AS (SELECT t.mart AS \"Mart\", t.tbl AS \"Table\", COALESCE(s.n, 0)::bigint AS \"Rows\", pg_relation_size(('public.' || t.tbl)::regclass) / 1024.0 / 1024.0 * COALESCE(s.n, 0) / NULLIF(t.total, 0) AS \"Size (MB)\" FROM tot t LEFT JOIN sel s USING (mart, tbl)) SELECT COALESCE(SUM(\"Rows\"), 0) AS \"Total Rows\" FROM cat",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Total Row Count (PostgreSQL)",
+      "type": "stat",
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "Month span of the data. Sales: pharmacy_sales dates (all waves). Inventory: snapshot dates of the waves picked.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#1e3c68",
+            "mode": "fixed"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 9,
+        "x": 5,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "/.*/",
+          "values": true
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 18
+        }
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 'Sales: ' || c.\"Coverage\" AS \"Coverage\" FROM (SELECT to_char(MIN(to_date(\"SalesDate\", 'DD/MM/YYYY')), 'Mon YYYY') || ' – ' ||\r\n       to_char(MAX(to_date(\"SalesDate\", 'DD/MM/YYYY')), 'Mon YYYY') AS \"Coverage\"\r\nFROM pharmacy_sales) c WHERE 'SDI' IN (${Mart:sqlstring}) AND 'pharmacy_sales' IN (${Table:sqlstring}) UNION ALL SELECT 'Inventory: ' || to_char(MIN(\"SnapshotDate\"), 'Mon YYYY') || ' – ' || to_char(MAX(\"SnapshotDate\"), 'Mon YYYY') FROM public.inv_warehouse_snapshot WHERE 'Inventory' IN (${Mart:sqlstring}) AND 'inv_warehouse_snapshot' IN (${Table:sqlstring}) AND ('__all' IN (${Batch:sqlstring}) OR \"SourceBatch\" IN (${Batch:sqlstring})) HAVING COUNT(*) > 0",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Date Coverage Span",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "Table size as in Postgres (pg_relation_size). When waves are picked, a table's size is split by the wave's share of its rows (an estimate).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "decmbytes",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 14,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH src AS MATERIALIZED (SELECT * FROM (VALUES ('SDI', 'pharmacy_sales', 'live_sdi', 'pharmacy_sales', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.pharmacy_sales'), ('SDI', 'pharmacy_sales', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''pharmacy_sales'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'hospital_demand', 'live_sdi', 'hospital_demand', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.hospital_demand'), ('SDI', 'hospital_demand', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''hospital_demand'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'master_data', 'live_sdi', 'master_data', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.master_data'), ('SDI', 'master_data', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''master_data'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'iot_streaming', 'live_sdi', 'iot_streaming', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.iot_streaming'), ('SDI', 'iot_streaming', 'log_sdi', 'streaming_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"ValidRecords\") AS c FROM public.streaming_metrics GROUP BY 1'), ('Inventory', 'inv_manufacturing', 'live_inv', 'inv_manufacturing', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_manufacturing GROUP BY 1'), ('Inventory', 'inv_deliveries', 'live_inv', 'inv_deliveries', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_deliveries GROUP BY 1'), ('Inventory', 'inv_warehouse_snapshot', 'live_inv', 'inv_warehouse_snapshot', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_warehouse_snapshot GROUP BY 1')) v(mart, tbl, kind, need, q) WHERE to_regclass('public.' || need) IS NOT NULL AND to_regclass('public.' || tbl) IS NOT NULL AND mart IN (${Mart:sqlstring}) AND tbl IN (${Table:sqlstring})), raw AS (SELECT mart, tbl, kind, (xpath('/row/w/text()', r))[1]::text AS w, (xpath('/row/c/text()', r))[1]::text::numeric AS c FROM src, LATERAL unnest(xpath('/table/row', query_to_xml(src.q, false, false, ''))) r), tot AS (SELECT mart, tbl, SUM(c) AS total FROM raw WHERE kind <> 'log_sdi' GROUP BY 1, 2), sel AS (SELECT mart, tbl, SUM(c) AS n FROM raw WHERE CASE WHEN '__all' IN (${Batch:sqlstring}) THEN kind <> 'log_sdi' ELSE kind <> 'live_sdi' AND w IN (${Batch:sqlstring}) END GROUP BY 1, 2), cat AS (SELECT t.mart AS \"Mart\", t.tbl AS \"Table\", COALESCE(s.n, 0)::bigint AS \"Rows\", pg_relation_size(('public.' || t.tbl)::regclass) / 1024.0 / 1024.0 * COALESCE(s.n, 0) / NULLIF(t.total, 0) AS \"Size (MB)\" FROM tot t LEFT JOIN sel s USING (mart, tbl)) SELECT ROUND(COALESCE(SUM(\"Size (MB)\"), 0), 0) AS \"Total MB\" FROM cat",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Storage Footprint (MB)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2c5d8a"
+          },
+          "unit": "locale"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 19,
+        "y": 0
+      },
+      "id": 7,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(SUM(c), 0) AS \"Star-schema rows\" FROM (SELECT (xpath('/row/t/text()', r))[1]::text AS t, (xpath('/row/c/text()', r))[1]::text::numeric AS c FROM unnest(xpath('/table/row', query_to_xml(CASE WHEN to_regclass('public.storage_metrics') IS NOT NULL THEN 'SELECT DISTINCT ON (\"TableName\") \"TableName\" AS t, \"RowCount\" AS c FROM public.storage_metrics WHERE \"Layer\" = ''OLAP (DuckDB)'' AND (\"TableName\" LIKE ''Dim%'' OR \"TableName\" LIKE ''Fact%'') ORDER BY \"TableName\", \"MeasuredAt\" DESC' ELSE 'SELECT NULL::text AS t, 0 AS c WHERE false' END, false, false, ''))) r) x WHERE CASE WHEN t IN ('DimPharmacy', 'DimHospital', 'DimLocation', 'DimSalesProfile', 'FactPharmacySales', 'FactHospitalDemand') THEN 'SDI' WHEN t IN ('DimCarrier', 'DimDeliveryProfile', 'DimInventoryProfile', 'DimProductionBatch', 'DimStockStatus', 'DimStorageZone', 'DimWarehouse', 'FactInventorySnapshot', 'FactReplenishment', 'FactStockPosition') THEN 'Inventory' ELSE 'Shared' END IN (${Mart:sqlstring}, 'Shared')",
+          "refId": "A"
+        }
+      ],
+      "title": "DuckDB Star-Schema Rows",
+      "type": "stat",
+      "description": "Rows in the DuckDB Dim*/Fact* tables, from the latest storage_metrics snapshot (taken by dag_01/dag_04 at the start of a wave, so it can lag one wave). DimDate/DimMedicine are shared by both marts. File size is not shown: the DAGs log DuckDB SizeMB as 0."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "SDI tables have no wave column: with All they show today's row count, with a wave they show the rows dag_01 loaded for it. Inventory tables are counted per wave.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3274D9"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "log",
+              "log": 10
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "locale"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mart"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "SDI": {
+                        "color": "#3274D9",
+                        "index": 0,
+                        "text": "SDI"
+                      },
+                      "Inventory": {
+                        "color": "#FF9830",
+                        "index": 1,
+                        "text": "Inventory"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 14,
+        "x": 0,
+        "y": 4
+      },
+      "id": 4,
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.97,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": false
+        },
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "colorByField": "Mart",
+        "xField": "Table"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH src AS MATERIALIZED (SELECT * FROM (VALUES ('SDI', 'pharmacy_sales', 'live_sdi', 'pharmacy_sales', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.pharmacy_sales'), ('SDI', 'pharmacy_sales', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''pharmacy_sales'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'hospital_demand', 'live_sdi', 'hospital_demand', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.hospital_demand'), ('SDI', 'hospital_demand', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''hospital_demand'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'master_data', 'live_sdi', 'master_data', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.master_data'), ('SDI', 'master_data', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''master_data'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'iot_streaming', 'live_sdi', 'iot_streaming', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.iot_streaming'), ('SDI', 'iot_streaming', 'log_sdi', 'streaming_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"ValidRecords\") AS c FROM public.streaming_metrics GROUP BY 1'), ('Inventory', 'inv_manufacturing', 'live_inv', 'inv_manufacturing', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_manufacturing GROUP BY 1'), ('Inventory', 'inv_deliveries', 'live_inv', 'inv_deliveries', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_deliveries GROUP BY 1'), ('Inventory', 'inv_warehouse_snapshot', 'live_inv', 'inv_warehouse_snapshot', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_warehouse_snapshot GROUP BY 1')) v(mart, tbl, kind, need, q) WHERE to_regclass('public.' || need) IS NOT NULL AND to_regclass('public.' || tbl) IS NOT NULL AND mart IN (${Mart:sqlstring}) AND tbl IN (${Table:sqlstring})), raw AS (SELECT mart, tbl, kind, (xpath('/row/w/text()', r))[1]::text AS w, (xpath('/row/c/text()', r))[1]::text::numeric AS c FROM src, LATERAL unnest(xpath('/table/row', query_to_xml(src.q, false, false, ''))) r), tot AS (SELECT mart, tbl, SUM(c) AS total FROM raw WHERE kind <> 'log_sdi' GROUP BY 1, 2), sel AS (SELECT mart, tbl, SUM(c) AS n FROM raw WHERE CASE WHEN '__all' IN (${Batch:sqlstring}) THEN kind <> 'log_sdi' ELSE kind <> 'live_sdi' AND w IN (${Batch:sqlstring}) END GROUP BY 1, 2), cat AS (SELECT t.mart AS \"Mart\", t.tbl AS \"Table\", COALESCE(s.n, 0)::bigint AS \"Rows\", pg_relation_size(('public.' || t.tbl)::regclass) / 1024.0 / 1024.0 * COALESCE(s.n, 0) / NULLIF(t.total, 0) AS \"Size (MB)\" FROM tot t LEFT JOIN sel s USING (mart, tbl)) SELECT \"Table\", \"Rows\", \"Mart\" FROM cat ORDER BY \"Rows\" DESC",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Row Count by Table (log scale) · blue SDI, amber Inventory",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "Table size as in Postgres (pg_relation_size). When waves are picked, a table's size is split by the wave's share of its rows (an estimate).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "unit": "decmbytes",
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pharmacy_sales"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1F60C4"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hospital_demand"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "master_data"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8AB8FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "iot_streaming"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#C0D8FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "inv_warehouse_snapshot"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "inv_deliveries"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FADE2A"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "inv_manufacturing"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#73BF69"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 10,
+        "x": 14,
+        "y": 4
+      },
+      "id": 5,
+      "options": {
+        "displayLabels": [
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH src AS MATERIALIZED (SELECT * FROM (VALUES ('SDI', 'pharmacy_sales', 'live_sdi', 'pharmacy_sales', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.pharmacy_sales'), ('SDI', 'pharmacy_sales', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''pharmacy_sales'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'hospital_demand', 'live_sdi', 'hospital_demand', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.hospital_demand'), ('SDI', 'hospital_demand', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''hospital_demand'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'master_data', 'live_sdi', 'master_data', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.master_data'), ('SDI', 'master_data', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''master_data'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'iot_streaming', 'live_sdi', 'iot_streaming', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.iot_streaming'), ('SDI', 'iot_streaming', 'log_sdi', 'streaming_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"ValidRecords\") AS c FROM public.streaming_metrics GROUP BY 1'), ('Inventory', 'inv_manufacturing', 'live_inv', 'inv_manufacturing', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_manufacturing GROUP BY 1'), ('Inventory', 'inv_deliveries', 'live_inv', 'inv_deliveries', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_deliveries GROUP BY 1'), ('Inventory', 'inv_warehouse_snapshot', 'live_inv', 'inv_warehouse_snapshot', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_warehouse_snapshot GROUP BY 1')) v(mart, tbl, kind, need, q) WHERE to_regclass('public.' || need) IS NOT NULL AND to_regclass('public.' || tbl) IS NOT NULL AND mart IN (${Mart:sqlstring}) AND tbl IN (${Table:sqlstring})), raw AS (SELECT mart, tbl, kind, (xpath('/row/w/text()', r))[1]::text AS w, (xpath('/row/c/text()', r))[1]::text::numeric AS c FROM src, LATERAL unnest(xpath('/table/row', query_to_xml(src.q, false, false, ''))) r), tot AS (SELECT mart, tbl, SUM(c) AS total FROM raw WHERE kind <> 'log_sdi' GROUP BY 1, 2), sel AS (SELECT mart, tbl, SUM(c) AS n FROM raw WHERE CASE WHEN '__all' IN (${Batch:sqlstring}) THEN kind <> 'log_sdi' ELSE kind <> 'live_sdi' AND w IN (${Batch:sqlstring}) END GROUP BY 1, 2), cat AS (SELECT t.mart AS \"Mart\", t.tbl AS \"Table\", COALESCE(s.n, 0)::bigint AS \"Rows\", pg_relation_size(('public.' || t.tbl)::regclass) / 1024.0 / 1024.0 * COALESCE(s.n, 0) / NULLIF(t.total, 0) AS \"Size (MB)\" FROM tot t LEFT JOIN sel s USING (mart, tbl)) SELECT \"Table\", \"Size (MB)\" FROM cat ORDER BY \"Size (MB)\" DESC",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Storage Breakdown by Table (MB)",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "description": "Table size as in Postgres (pg_relation_size). When waves are picked, a table's size is split by the wave's share of its rows (an estimate).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mart"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "SDI": {
+                        "color": "#3274D9",
+                        "index": 0,
+                        "text": "SDI"
+                      },
+                      "Inventory": {
+                        "color": "#FF9830",
+                        "index": 1,
+                        "text": "Inventory"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rows"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Size (MB)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "decmbytes"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "id": 6,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH src AS MATERIALIZED (SELECT * FROM (VALUES ('SDI', 'pharmacy_sales', 'live_sdi', 'pharmacy_sales', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.pharmacy_sales'), ('SDI', 'pharmacy_sales', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''pharmacy_sales'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'hospital_demand', 'live_sdi', 'hospital_demand', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.hospital_demand'), ('SDI', 'hospital_demand', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''hospital_demand'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'master_data', 'live_sdi', 'master_data', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.master_data'), ('SDI', 'master_data', 'log_sdi', 'ingestion_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"RowsLoaded\") AS c FROM public.ingestion_metrics WHERE \"TableName\" = ''master_data'' AND \"Status\" = ''SUCCESS'' GROUP BY 1'), ('SDI', 'iot_streaming', 'live_sdi', 'iot_streaming', 'SELECT ''all'' AS w, COUNT(*) AS c FROM public.iot_streaming'), ('SDI', 'iot_streaming', 'log_sdi', 'streaming_metrics', 'SELECT \"BatchFolder\" AS w, SUM(\"ValidRecords\") AS c FROM public.streaming_metrics GROUP BY 1'), ('Inventory', 'inv_manufacturing', 'live_inv', 'inv_manufacturing', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_manufacturing GROUP BY 1'), ('Inventory', 'inv_deliveries', 'live_inv', 'inv_deliveries', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_deliveries GROUP BY 1'), ('Inventory', 'inv_warehouse_snapshot', 'live_inv', 'inv_warehouse_snapshot', 'SELECT \"SourceBatch\" AS w, COUNT(*) AS c FROM public.inv_warehouse_snapshot GROUP BY 1')) v(mart, tbl, kind, need, q) WHERE to_regclass('public.' || need) IS NOT NULL AND to_regclass('public.' || tbl) IS NOT NULL AND mart IN (${Mart:sqlstring}) AND tbl IN (${Table:sqlstring})), raw AS (SELECT mart, tbl, kind, (xpath('/row/w/text()', r))[1]::text AS w, (xpath('/row/c/text()', r))[1]::text::numeric AS c FROM src, LATERAL unnest(xpath('/table/row', query_to_xml(src.q, false, false, ''))) r), tot AS (SELECT mart, tbl, SUM(c) AS total FROM raw WHERE kind <> 'log_sdi' GROUP BY 1, 2), sel AS (SELECT mart, tbl, SUM(c) AS n FROM raw WHERE CASE WHEN '__all' IN (${Batch:sqlstring}) THEN kind <> 'log_sdi' ELSE kind <> 'live_sdi' AND w IN (${Batch:sqlstring}) END GROUP BY 1, 2), cat AS (SELECT t.mart AS \"Mart\", t.tbl AS \"Table\", COALESCE(s.n, 0)::bigint AS \"Rows\", pg_relation_size(('public.' || t.tbl)::regclass) / 1024.0 / 1024.0 * COALESCE(s.n, 0) / NULLIF(t.total, 0) AS \"Size (MB)\" FROM tot t LEFT JOIN sel s USING (mart, tbl)) SELECT \"Mart\", \"Table\", \"Rows\", ROUND(\"Size (MB)\", 4) AS \"Size (MB)\" FROM cat ORDER BY \"Mart\" DESC, \"Rows\" DESC",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Summary Table",
+      "type": "table"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 38,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "hide": 0,
+        "includeAll": true,
+        "label": "Mart",
+        "multi": true,
+        "name": "Mart",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "SDI",
+            "value": "SDI"
+          },
+          {
+            "selected": false,
+            "text": "Inventory",
+            "value": "Inventory"
+          }
+        ],
+        "query": "SDI,Inventory",
+        "queryValue": "",
+        "skipUrlSync": false,
+        "type": "custom"
+      },
+      {
+        "allValue": "'__all'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "PA94CB00B4E2C0FBA"
+        },
+        "definition": "waves",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Batch",
+        "multi": true,
+        "name": "Batch",
+        "options": [],
+        "query": "SELECT w FROM (SELECT DISTINCT \"SourceBatch\" AS w FROM public.inv_warehouse_snapshot) a UNION SELECT w FROM (SELECT DISTINCT \"BatchFolder\" AS w FROM public.ingestion_metrics) b ORDER BY 1",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "PA94CB00B4E2C0FBA"
+        },
+        "definition": "tables",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Table",
+        "multi": true,
+        "name": "Table",
+        "options": [],
+        "query": "SELECT tbl FROM (VALUES ('SDI', 'pharmacy_sales'), ('SDI', 'hospital_demand'), ('SDI', 'master_data'), ('SDI', 'iot_streaming'), ('Inventory', 'inv_manufacturing'), ('Inventory', 'inv_deliveries'), ('Inventory', 'inv_warehouse_snapshot')) v(mart, tbl) WHERE mart IN (${Mart:sqlstring}) AND to_regclass('public.' || tbl) IS NOT NULL",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 0,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Storage Dashboard",
+  "uid": "f3bc208e-f246-49c0-b0d2-5f70012abd34",
+  "version": 7,
+  "weekStart": ""
+}
