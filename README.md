@@ -269,12 +269,3 @@ Phase 2 appends its load metrics to the Phase 1 metric CSVs (`ingestion_metrics`
 
 The findings for each dashboard are written up in `report/Phase.1.BI.Report.pdf` (SDI) and `report/Phase.2.Report.pdf` (INV).
 
-## Notes
-
-- All currency values are in PKR (Pakistani Rupees) at 280 PKR per USD
-- Baseline data is not included in the repo due to size limits. It is generated when the pipeline runs.
-- Date format in source CSVs is dd/mm/yyyy
-- SCD Type 2 is applied on DimMedicine for price changes on MED010 and MED025 in batch_2
-- Phase 2 never changes Phase 1 tables or DAG logic. All INV code uses CREATE IF NOT EXISTS and insert-only loads (no DROP, TRUNCATE or table replace).
-- `build_inv_sources.py` reads dag_00's output without changing it and writes linked INV source files to `data/inv/<wave>/`, so lots, batches, shipments and medicines match across files 02, 03 and 04.
-- Near-expiry is one threshold: 180 days or fewer of shelf life left. At-risk value is stock with 1 to 90 days left (expired stock excluded).
