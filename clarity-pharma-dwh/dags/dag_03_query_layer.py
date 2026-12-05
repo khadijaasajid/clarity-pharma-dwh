@@ -567,3 +567,66 @@ t_export = PythonOperator(
 #  indexes → summary_tables → queries → export_csvs
 
 t_indexes >> t_summaries >> t_queries >> t_export
+
+
+
+
+# ══════════════════════════════════════════════
+# Phase 2 (INV) - step 5: hand over to the inventory mart
+# ══════════════════════════════════════════════
+# Paste this block at the very END of dags/dag_03_query_layer.py (after the
+# line "t_indexes >> t_summaries >> t_queries >> t_export"). Nothing else in
+# dag_03 changes.
+#
+# * Runs only after export_csvs succeeded, so SDI is complete.
+# * Off unless the Airflow Variable run_inv is "true".
+# * Can never fail dag_03: every problem is printed and the task still succeeds.
+#   Inventory problems show up in dag_04 / dag_05 / dag_06 only.
+# * Which wave? dag_02 does not pass batch_folder to dag_03, so it is read from
+#   the dag_02 run that triggered this run (the one that was running when this
+#   run was created). dag_03's own conf {"batch_folder": ...} wins if given.
+
+def trigger_inventory_chain(**context):
+    try:
+        import re
+        from datetime import datetime as _dt
+        from airflow.api.common.trigger_dag import trigger_dag
+        from airflow.models import DagRun, Variable
+
+        switch = str(Variable.get("run_inv", default_var="false")).strip().lower()
+        if switch not in ("true", "1", "yes", "on"):
+            print(f"run_inv = {switch!r}: inventory chain is off, nothing triggered.")
+            return
+
+        me = context["dag_run"]
+        wave = (me.conf or {}).get("batch_folder")
+        if not wave:
+            t = me.execution_date                      # when dag_02 created this run
+            cands = [r for r in DagRun.find(dag_id="dag_02_transform_sdi")
+                     if r.start_date and r.start_date <= t and (r.end_date is None or r.end_date >= t)]
+            # the dag_02 run whose last task triggered us ends right after t
+            cands.sort(key=lambda r: (r.end_date or _dt.max.replace(tzinfo=t.tzinfo)) - t)
+            if cands:
+                wave = (cands[0].conf or {}).get("batch_folder")
+                print(f"Wave taken from dag_02 run {cands[0].run_id}: {wave!r}")
+        if not wave or not re.fullmatch(r"baseline|batch_\d+", str(wave)):
+            print(f"Could not tell which wave this run was ({wave!r}): nothing triggered. "
+                  "Trigger dag_04 by hand with {\"batch_folder\": \"<wave>\", \"chain\": true}.")
+            return
+
+        run_id = f"inv_chain__{wave}__{_dt.now():%Y%m%dT%H%M%S%f}"
+        trigger_dag(dag_id="dag_04_inv_ingestion", run_id=run_id,
+                    conf={"batch_folder": wave, "chain": True}, replace_microseconds=False)
+        print(f"Inventory chain started for {wave}: dag_04_inv_ingestion run {run_id}")
+    except Exception as e:                             # never fail SDI
+        print(f"WARNING: inventory chain not started ({type(e).__name__}: {e}). SDI is not affected.")
+
+
+t_trigger_inventory = PythonOperator(
+    task_id="trigger_inventory_chain",
+    python_callable=trigger_inventory_chain,
+    retries=0,
+    dag=dag,
+)
+
+t_export >> t_trigger_inventory
