@@ -1,0 +1,2031 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "liveNow": false,
+  "links": [
+    {
+      "title": "Batch Ingestion",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/c0de49a5-9e2d-4dd4-a470-565e7bf3e396",
+      "targetBlank": false,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": ""
+    },
+    {
+      "title": "Storage",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/f3bc208e-f246-49c0-b0d2-5f70012abd34",
+      "targetBlank": false,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": ""
+    },
+    {
+      "title": "Queries",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/ff334239-b71a-41c1-b1f6-e9e92f63e726",
+      "targetBlank": false,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": ""
+    },
+    {
+      "title": "Cold Chain Live",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/cc-live-charts",
+      "targetBlank": false,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": ""
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 38,
+  "tags": [
+    "clarity-pharma",
+    "unified",
+    "phase-4"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Pipeline Health (all marts)",
+  "uid": "pipeline-health",
+  "version": 1,
+  "weekStart": "",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Airflow",
+      "description": "Up: the Airflow scheduler gave a sign of life in the last minute. When it is down, no DAG can start.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "airflow-db"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Up": {
+                  "color": "#56b881",
+                  "text": "Up",
+                  "index": 0
+                },
+                "OK": {
+                  "color": "#56b881",
+                  "text": "OK",
+                  "index": 1
+                },
+                "Live": {
+                  "color": "#56b881",
+                  "text": "Live",
+                  "index": 2
+                },
+                "Finished": {
+                  "color": "#56b881",
+                  "text": "Finished",
+                  "index": 3
+                },
+                "Running": {
+                  "color": "#338ced",
+                  "text": "Running",
+                  "index": 4
+                },
+                "Paused": {
+                  "color": "#f2a600",
+                  "text": "Paused",
+                  "index": 5
+                },
+                "Down": {
+                  "color": "#e02f44",
+                  "text": "Down",
+                  "index": 6
+                },
+                "Failed": {
+                  "color": "#e02f44",
+                  "text": "Failed",
+                  "index": 7
+                },
+                "Not run yet": {
+                  "color": "#c7ccd4",
+                  "text": "Not run yet",
+                  "index": 8
+                },
+                "Not started": {
+                  "color": "#c7ccd4",
+                  "text": "Not started",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "airflow-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE WHEN MAX(latest_heartbeat) FILTER (WHERE state = 'running') > now() - interval '1 minute' THEN 'Up' ELSE 'Down' END AS \"Airflow\" FROM job WHERE job_type = 'SchedulerJob'"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Sales",
+      "description": "dag_00 to dag_03. Failed: the newest run of at least one of these DAGs failed. It turns OK again when that DAG runs without an error.",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "airflow-db"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Up": {
+                  "color": "#56b881",
+                  "text": "Up",
+                  "index": 0
+                },
+                "OK": {
+                  "color": "#56b881",
+                  "text": "OK",
+                  "index": 1
+                },
+                "Live": {
+                  "color": "#56b881",
+                  "text": "Live",
+                  "index": 2
+                },
+                "Finished": {
+                  "color": "#56b881",
+                  "text": "Finished",
+                  "index": 3
+                },
+                "Running": {
+                  "color": "#338ced",
+                  "text": "Running",
+                  "index": 4
+                },
+                "Paused": {
+                  "color": "#f2a600",
+                  "text": "Paused",
+                  "index": 5
+                },
+                "Down": {
+                  "color": "#e02f44",
+                  "text": "Down",
+                  "index": 6
+                },
+                "Failed": {
+                  "color": "#e02f44",
+                  "text": "Failed",
+                  "index": 7
+                },
+                "Not run yet": {
+                  "color": "#c7ccd4",
+                  "text": "Not run yet",
+                  "index": 8
+                },
+                "Not started": {
+                  "color": "#c7ccd4",
+                  "text": "Not started",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "airflow-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH dags AS (SELECT *, CASE WHEN n <= 3 THEN 'Sales' WHEN n <= 6 THEN 'Inventory' WHEN n <= 9 THEN 'Cold chain' WHEN n = 10 THEN '360 view' ELSE 'Whole pipeline' END AS mart, substr(dag_id, 5) AS name FROM (SELECT dag_id, is_paused, substring(dag_id from '^dag_(\\d+)')::int AS n FROM dag WHERE is_active AND dag_id ~ '^dag_\\d+') x), last_run AS (SELECT DISTINCT ON (dag_id) dag_id, run_id, state, start_date, end_date FROM dag_run WHERE start_date IS NOT NULL ORDER BY dag_id, start_date DESC) SELECT CASE WHEN COUNT(*) FILTER (WHERE state = 'failed') > 0 THEN 'Failed' WHEN COUNT(*) FILTER (WHERE state = 'running') > 0 THEN 'Running' WHEN COUNT(state) = 0 THEN 'Not run yet' ELSE 'OK' END AS \"Status\" FROM dags LEFT JOIN last_run USING (dag_id) WHERE mart = 'Sales'"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Inventory",
+      "description": "dag_04 to dag_06. Failed: the newest run of at least one of these DAGs failed. It turns OK again when that DAG runs without an error.",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "airflow-db"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Up": {
+                  "color": "#56b881",
+                  "text": "Up",
+                  "index": 0
+                },
+                "OK": {
+                  "color": "#56b881",
+                  "text": "OK",
+                  "index": 1
+                },
+                "Live": {
+                  "color": "#56b881",
+                  "text": "Live",
+                  "index": 2
+                },
+                "Finished": {
+                  "color": "#56b881",
+                  "text": "Finished",
+                  "index": 3
+                },
+                "Running": {
+                  "color": "#338ced",
+                  "text": "Running",
+                  "index": 4
+                },
+                "Paused": {
+                  "color": "#f2a600",
+                  "text": "Paused",
+                  "index": 5
+                },
+                "Down": {
+                  "color": "#e02f44",
+                  "text": "Down",
+                  "index": 6
+                },
+                "Failed": {
+                  "color": "#e02f44",
+                  "text": "Failed",
+                  "index": 7
+                },
+                "Not run yet": {
+                  "color": "#c7ccd4",
+                  "text": "Not run yet",
+                  "index": 8
+                },
+                "Not started": {
+                  "color": "#c7ccd4",
+                  "text": "Not started",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "airflow-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH dags AS (SELECT *, CASE WHEN n <= 3 THEN 'Sales' WHEN n <= 6 THEN 'Inventory' WHEN n <= 9 THEN 'Cold chain' WHEN n = 10 THEN '360 view' ELSE 'Whole pipeline' END AS mart, substr(dag_id, 5) AS name FROM (SELECT dag_id, is_paused, substring(dag_id from '^dag_(\\d+)')::int AS n FROM dag WHERE is_active AND dag_id ~ '^dag_\\d+') x), last_run AS (SELECT DISTINCT ON (dag_id) dag_id, run_id, state, start_date, end_date FROM dag_run WHERE start_date IS NOT NULL ORDER BY dag_id, start_date DESC) SELECT CASE WHEN COUNT(*) FILTER (WHERE state = 'failed') > 0 THEN 'Failed' WHEN COUNT(*) FILTER (WHERE state = 'running') > 0 THEN 'Running' WHEN COUNT(state) = 0 THEN 'Not run yet' ELSE 'OK' END AS \"Status\" FROM dags LEFT JOIN last_run USING (dag_id) WHERE mart = 'Inventory'"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Cold chain",
+      "description": "dag_07 to dag_09. Failed: the newest run of at least one of these DAGs failed. It turns OK again when that DAG runs without an error.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "airflow-db"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Up": {
+                  "color": "#56b881",
+                  "text": "Up",
+                  "index": 0
+                },
+                "OK": {
+                  "color": "#56b881",
+                  "text": "OK",
+                  "index": 1
+                },
+                "Live": {
+                  "color": "#56b881",
+                  "text": "Live",
+                  "index": 2
+                },
+                "Finished": {
+                  "color": "#56b881",
+                  "text": "Finished",
+                  "index": 3
+                },
+                "Running": {
+                  "color": "#338ced",
+                  "text": "Running",
+                  "index": 4
+                },
+                "Paused": {
+                  "color": "#f2a600",
+                  "text": "Paused",
+                  "index": 5
+                },
+                "Down": {
+                  "color": "#e02f44",
+                  "text": "Down",
+                  "index": 6
+                },
+                "Failed": {
+                  "color": "#e02f44",
+                  "text": "Failed",
+                  "index": 7
+                },
+                "Not run yet": {
+                  "color": "#c7ccd4",
+                  "text": "Not run yet",
+                  "index": 8
+                },
+                "Not started": {
+                  "color": "#c7ccd4",
+                  "text": "Not started",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "airflow-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH dags AS (SELECT *, CASE WHEN n <= 3 THEN 'Sales' WHEN n <= 6 THEN 'Inventory' WHEN n <= 9 THEN 'Cold chain' WHEN n = 10 THEN '360 view' ELSE 'Whole pipeline' END AS mart, substr(dag_id, 5) AS name FROM (SELECT dag_id, is_paused, substring(dag_id from '^dag_(\\d+)')::int AS n FROM dag WHERE is_active AND dag_id ~ '^dag_\\d+') x), last_run AS (SELECT DISTINCT ON (dag_id) dag_id, run_id, state, start_date, end_date FROM dag_run WHERE start_date IS NOT NULL ORDER BY dag_id, start_date DESC) SELECT CASE WHEN COUNT(*) FILTER (WHERE state = 'failed') > 0 THEN 'Failed' WHEN COUNT(*) FILTER (WHERE state = 'running') > 0 THEN 'Running' WHEN COUNT(state) = 0 THEN 'Not run yet' ELSE 'OK' END AS \"Status\" FROM dags LEFT JOIN last_run USING (dag_id) WHERE mart = 'Cold chain'"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "360 view",
+      "description": "dag_10, which joins the three marts. Failed: the newest run of at least one of these DAGs failed. It turns OK again when that DAG runs without an error.",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "airflow-db"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Up": {
+                  "color": "#56b881",
+                  "text": "Up",
+                  "index": 0
+                },
+                "OK": {
+                  "color": "#56b881",
+                  "text": "OK",
+                  "index": 1
+                },
+                "Live": {
+                  "color": "#56b881",
+                  "text": "Live",
+                  "index": 2
+                },
+                "Finished": {
+                  "color": "#56b881",
+                  "text": "Finished",
+                  "index": 3
+                },
+                "Running": {
+                  "color": "#338ced",
+                  "text": "Running",
+                  "index": 4
+                },
+                "Paused": {
+                  "color": "#f2a600",
+                  "text": "Paused",
+                  "index": 5
+                },
+                "Down": {
+                  "color": "#e02f44",
+                  "text": "Down",
+                  "index": 6
+                },
+                "Failed": {
+                  "color": "#e02f44",
+                  "text": "Failed",
+                  "index": 7
+                },
+                "Not run yet": {
+                  "color": "#c7ccd4",
+                  "text": "Not run yet",
+                  "index": 8
+                },
+                "Not started": {
+                  "color": "#c7ccd4",
+                  "text": "Not started",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "airflow-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH dags AS (SELECT *, CASE WHEN n <= 3 THEN 'Sales' WHEN n <= 6 THEN 'Inventory' WHEN n <= 9 THEN 'Cold chain' WHEN n = 10 THEN '360 view' ELSE 'Whole pipeline' END AS mart, substr(dag_id, 5) AS name FROM (SELECT dag_id, is_paused, substring(dag_id from '^dag_(\\d+)')::int AS n FROM dag WHERE is_active AND dag_id ~ '^dag_\\d+') x), last_run AS (SELECT DISTINCT ON (dag_id) dag_id, run_id, state, start_date, end_date FROM dag_run WHERE start_date IS NOT NULL ORDER BY dag_id, start_date DESC) SELECT CASE WHEN COUNT(*) FILTER (WHERE state = 'failed') > 0 THEN 'Failed' WHEN COUNT(*) FILTER (WHERE state = 'running') > 0 THEN 'Running' WHEN COUNT(state) = 0 THEN 'Not run yet' ELSE 'OK' END AS \"Status\" FROM dags LEFT JOIN last_run USING (dag_id) WHERE mart = '360 view'"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Sensor stream",
+      "description": "Live: new readings arrived in the last 5 minutes. Paused: dag_07_cc_stream is switched off or has stopped. Finished: every file is loaded.",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Up": {
+                  "color": "#56b881",
+                  "text": "Up",
+                  "index": 0
+                },
+                "OK": {
+                  "color": "#56b881",
+                  "text": "OK",
+                  "index": 1
+                },
+                "Live": {
+                  "color": "#56b881",
+                  "text": "Live",
+                  "index": 2
+                },
+                "Finished": {
+                  "color": "#56b881",
+                  "text": "Finished",
+                  "index": 3
+                },
+                "Running": {
+                  "color": "#338ced",
+                  "text": "Running",
+                  "index": 4
+                },
+                "Paused": {
+                  "color": "#f2a600",
+                  "text": "Paused",
+                  "index": 5
+                },
+                "Down": {
+                  "color": "#e02f44",
+                  "text": "Down",
+                  "index": 6
+                },
+                "Failed": {
+                  "color": "#e02f44",
+                  "text": "Failed",
+                  "index": 7
+                },
+                "Not run yet": {
+                  "color": "#c7ccd4",
+                  "text": "Not run yet",
+                  "index": 8
+                },
+                "Not started": {
+                  "color": "#c7ccd4",
+                  "text": "Not started",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE WHEN s.age IS NULL THEN 'Not started' WHEN s.w = 'batch_2' AND s.done THEN 'Finished' WHEN s.age < interval '5 minutes' THEN 'Live' ELSE 'Paused' END AS \"Stream\" FROM (SELECT 1) one LEFT JOIN (SELECT \"Wave\" AS w, now() - \"LoadedAt\" AS age, \"ToRow\" >= \"FileRows\" AS done FROM cc_stream_metrics ORDER BY \"LoadedAt\" DESC LIMIT 1) s ON true"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "barchart",
+      "title": "Run time per DAG",
+      "description": "Newest successful run next to the usual time (the middle value of the 10 runs before it). A blue bar much longer than the grey one means the DAG got slower.",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 13
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "airflow-db"
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        },
+        "xField": "DAG"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No finished runs yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix:s",
+          "decimals": 0,
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "axisGridShow": false,
+            "axisBorderShow": false,
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Newest run"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usual"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5b6470"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "airflow-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH dags AS (SELECT *, CASE WHEN n <= 3 THEN 'Sales' WHEN n <= 6 THEN 'Inventory' WHEN n <= 9 THEN 'Cold chain' WHEN n = 10 THEN '360 view' ELSE 'Whole pipeline' END AS mart, substr(dag_id, 5) AS name FROM (SELECT dag_id, is_paused, substring(dag_id from '^dag_(\\d+)')::int AS n FROM dag WHERE is_active AND dag_id ~ '^dag_\\d+') x), timed AS (SELECT r.dag_id, EXTRACT(EPOCH FROM r.end_date - r.start_date)::float8 AS sec, ROW_NUMBER() OVER (PARTITION BY r.dag_id ORDER BY r.start_date DESC) AS k FROM dag_run r WHERE r.state = 'success' AND r.end_date IS NOT NULL AND NOT EXISTS (SELECT 1 FROM task_instance t WHERE t.dag_id = r.dag_id AND t.run_id = r.run_id AND t.task_id = 'load_chunk' AND t.state = 'skipped')),\nspeed AS (SELECT dag_id, MAX(sec) FILTER (WHERE k = 1) AS latest, percentile_cont(0.5) WITHIN GROUP (ORDER BY sec) FILTER (WHERE k BETWEEN 2 AND 11) AS usual FROM timed GROUP BY 1) SELECT name AS \"DAG\", latest AS \"Newest run\", usual AS \"Usual\" FROM dags JOIN speed USING (dag_id) ORDER BY dag_id"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "trend",
+      "title": "New rows per day",
+      "description": "Rows added per day. Sales, Inventory and Cold chain: rows loaded into PostgreSQL. 360 view: rows added to its joined tables in DuckDB. A run without new data adds 0.",
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "xField": "Date",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "barAlignment": 0,
+            "barWidthFactor": 0.7,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisGridShow": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Date"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:DD MMM"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sales"
+            },
+            "properties": [
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Inventory"
+            },
+            "properties": [
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f2a600"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cold chain"
+            },
+            "properties": [
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3cbcc3"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "360 view"
+            },
+            "properties": [
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9d7be0"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH l AS (\nSELECT 'Sales' AS mart, \"RowsLoaded\"::bigint AS n, \"MeasuredAt\"::timestamp AT TIME ZONE 'UTC' AS ts FROM ingestion_metrics WHERE \"TableName\" NOT LIKE 'inv\\_%'\nUNION ALL SELECT 'Inventory', \"RowsInserted\", \"MeasuredAt\"::timestamp AT TIME ZONE 'UTC' FROM inv_load_reconciliation\nUNION ALL SELECT 'Cold chain', \"RowsLoaded\", \"LoadedAt\" FROM cc_stream_metrics\nUNION ALL SELECT '360 view', \"RowsInserted\", \"MeasuredAt\"::timestamp AT TIME ZONE 'UTC' FROM c360_transform_metrics),\nd AS (SELECT generate_series(date_trunc('day', $__timeFrom()::timestamptz AT TIME ZONE 'Asia/Karachi'), $__timeTo()::timestamptz AT TIME ZONE 'Asia/Karachi', interval '1 day') AS day)\nSELECT (EXTRACT(EPOCH FROM d.day AT TIME ZONE 'Asia/Karachi') * 1000)::float8 AS \"Date\", SUM(n) FILTER (WHERE mart = 'Sales')::float8 AS \"Sales\", SUM(n) FILTER (WHERE mart = 'Inventory')::float8 AS \"Inventory\", SUM(n) FILTER (WHERE mart = 'Cold chain')::float8 AS \"Cold chain\", SUM(n) FILTER (WHERE mart = '360 view')::float8 AS \"360 view\"\nFROM d LEFT JOIN l ON date_trunc('day', l.ts AT TIME ZONE 'Asia/Karachi') = d.day GROUP BY d.day ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "bargauge",
+      "title": "Sensor data loaded",
+      "description": "How much of each cold chain file dag_07 has streamed so far. A part-filled bar is normal while the stream is running or paused.",
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 5,
+        "h": 6
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "/^Loaded$/",
+          "values": true
+        },
+        "showUnfilled": true,
+        "valueMode": "text",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 16
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT w.wave AS \"Wave\", COALESCE(ROUND(100.0 * MAX(m.\"ToRow\") / MAX(m.\"FileRows\")), 0)::float8 AS \"Loaded\" FROM (VALUES (1, 'baseline'), (2, 'batch_1'), (3, 'batch_2')) w(k, wave) LEFT JOIN cc_stream_metrics m ON m.\"Wave\" = w.wave GROUP BY w.k, w.wave ORDER BY w.k"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "Query time (ms)",
+      "description": "The timed report queries of the newest run in each mart. The two sales queries that fail on purpose (Q9 and Q10) are left out.",
+      "gridPos": {
+        "x": 17,
+        "y": 10,
+        "w": 7,
+        "h": 6
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        },
+        "xField": "Mart"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0,
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "axisGridShow": false,
+            "axisBorderShow": false,
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowest"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f2a600"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH q AS (\nSELECT 1 AS k, 'Sales' AS mart, 'x' AS run, \"ExecutionTimeMs\"::float8 AS ms, \"ExecutedAt\"::timestamp AS ts FROM query_performance_log WHERE \"QueryName\" NOT LIKE '%\\_FAIL\\_%'\nUNION ALL SELECT 2, 'Inventory', \"RunID\", \"ExecutionTimeMs\", \"ExecutedAt\"::timestamp FROM inv_query_performance_log\nUNION ALL SELECT 3, 'Cold chain', \"RunID\", \"ExecutionTimeMs\", \"ExecutedAt\"::timestamp FROM cc_query_performance_log\nUNION ALL SELECT 4, '360 view', \"RunID\", \"ExecutionTimeMs\", \"ExecutedAt\"::timestamp FROM c360_query_performance_log),\nnewest AS (SELECT DISTINCT ON (mart) mart, run FROM q ORDER BY mart, ts DESC)\nSELECT mart AS \"Mart\", ROUND(AVG(ms)::numeric, 1)::float8 AS \"Average\", ROUND(MAX(ms)::numeric, 1)::float8 AS \"Slowest\" FROM q JOIN newest USING (mart, run) GROUP BY k, mart ORDER BY k"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "status-history",
+      "title": "DAG runs per day",
+      "description": "One square per DAG and day. Amber: a run failed that day, but a later run that day worked. Red: the last run of that day failed. Dark: no run. Use the time range at the top right to look further back.",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 15,
+        "h": 11
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "airflow-db"
+      },
+      "options": {
+        "colWidth": 0.92,
+        "rowHeight": 0.82,
+        "showValue": "never",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No run",
+                  "color": "#14161a",
+                  "index": 0
+                },
+                "1": {
+                  "text": "OK",
+                  "color": "#56b881",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Failed, then OK",
+                  "color": "#f2a600",
+                  "index": 2
+                },
+                "3": {
+                  "text": "Failed",
+                  "color": "#e02f44",
+                  "index": 3
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 95,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "airflow-db"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH dags AS (SELECT *, CASE WHEN n <= 3 THEN 'Sales' WHEN n <= 6 THEN 'Inventory' WHEN n <= 9 THEN 'Cold chain' WHEN n = 10 THEN '360 view' ELSE 'Whole pipeline' END AS mart, substr(dag_id, 5) AS name FROM (SELECT dag_id, is_paused, substring(dag_id from '^dag_(\\d+)')::int AS n FROM dag WHERE is_active AND dag_id ~ '^dag_\\d+') x), d AS (SELECT generate_series(date_trunc('day', $__timeFrom()::timestamptz AT TIME ZONE 'Asia/Karachi'), $__timeTo()::timestamptz AT TIME ZONE 'Asia/Karachi', interval '1 day') AS day),\nr AS (SELECT dag_id, date_trunc('day', start_date AT TIME ZONE 'Asia/Karachi') AS day, bool_or(state = 'failed') AS any_failed, (array_agg(state ORDER BY start_date DESC))[1] = 'failed' AS last_failed FROM dag_run WHERE state IN ('success', 'failed') AND start_date IS NOT NULL GROUP BY 1, 2)\nSELECT (d.day + interval '12 hours') AT TIME ZONE 'Asia/Karachi' AS \"time\", dags.name AS metric, (CASE WHEN r.last_failed THEN 3 WHEN r.any_failed THEN 2 WHEN r.dag_id IS NOT NULL THEN 1 ELSE 0 END)::float8 AS value\nFROM d CROSS JOIN dags LEFT JOIN r ON r.dag_id = dags.dag_id AND r.day = d.day ORDER BY 1, dags.dag_id"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "barchart",
+      "title": "Data checks",
+      "description": "Newest result of every data check. Sales has no check table, so each loaded file counts as one check: a warning if dag_01 rejected rows from it. The failed ones and the warnings are listed at the bottom.",
+      "gridPos": {
+        "x": 15,
+        "y": 16,
+        "w": 9,
+        "h": 11
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        },
+        "xField": "Mart"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0,
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "axisGridShow": false,
+            "axisBorderShow": false,
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Passed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#56b881"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Warning"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f2a600"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e02f44"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH res AS (\nSELECT 'Inventory' AS mart, 'dag_04 source files' AS stage, \"Wave\" AS wave, \"SourceFile\" AS object, \"CheckName\" AS chk, \"Status\" AS status, \"FailedRows\"::bigint AS failed, \"Detail\"::text AS detail, \"MeasuredAt\"::timestamp AS ts FROM inv_source_check_metrics\nUNION ALL SELECT 'Inventory', 'dag_04 ' || \"Stage\", \"Wave\", \"TableName\", \"CheckName\", \"Status\", \"FailedRows\", \"Detail\"::text, \"MeasuredAt\"::timestamp FROM inv_staging_check_metrics\nUNION ALL SELECT 'Inventory', \"Stage\", \"Wave\", \"Object\", \"CheckName\", \"Status\", \"FailedRows\", \"Detail\"::text, \"MeasuredAt\"::timestamp FROM inv_dwh_check_metrics\nUNION ALL SELECT 'Cold chain', \"Stage\", \"Wave\", \"Object\", \"CheckName\", \"Status\", \"FailedRows\", \"Detail\"::text, \"MeasuredAt\"::timestamp FROM cc_dwh_check_metrics\nUNION ALL SELECT '360 view', \"Stage\", \"Wave\", \"Object\", \"CheckName\", \"Status\", \"FailedRows\", \"Detail\"::text, \"MeasuredAt\"::timestamp FROM c360_dwh_check_metrics\nUNION ALL SELECT 'Sales', 'dag_01 load', m.\"BatchFolder\", m.\"TableName\", 'no rows rejected', CASE WHEN r.n > 0 THEN 'WARN' ELSE 'PASS' END, COALESCE(r.n, 0), COALESCE(r.why, ''), m.\"MeasuredAt\"::timestamp\nFROM ingestion_metrics m LEFT JOIN (SELECT \"TableName\", \"BatchFolder\", COUNT(DISTINCT \"RowData\") AS n, MIN(\"Reason\") AS why FROM rejected_rows GROUP BY 1, 2) r ON r.\"TableName\" = m.\"TableName\" AND r.\"BatchFolder\" = m.\"BatchFolder\" WHERE m.\"TableName\" NOT LIKE 'inv\\_%'),\nnow_ AS (SELECT DISTINCT ON (mart, stage, wave, object, chk) * FROM res WHERE status <> 'INFO' ORDER BY mart, stage, wave, object, chk, ts DESC) SELECT m.mart AS \"Mart\", COUNT(*) FILTER (WHERE status = 'PASS') AS \"Passed\", COUNT(*) FILTER (WHERE status = 'WARN') AS \"Warning\", COUNT(*) FILTER (WHERE status = 'FAIL') AS \"Failed\" FROM (VALUES (1, 'Sales'), (2, 'Inventory'), (3, 'Cold chain'), (4, '360 view')) m(k, mart) LEFT JOIN now_ ON now_.mart = m.mart GROUP BY m.k, m.mart ORDER BY m.k"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "DAGs now",
+      "description": "The newest run of every DAG. Tasks retried: tasks of that run that needed more than one try. Switch: Off means the DAG is paused in Airflow.",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 14
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "airflow-db"
+      },
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        },
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "-",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#c7ccd4",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Newest run"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Up": {
+                        "color": "#56b881",
+                        "text": "Up",
+                        "index": 0
+                      },
+                      "OK": {
+                        "color": "#56b881",
+                        "text": "OK",
+                        "index": 1
+                      },
+                      "Live": {
+                        "color": "#56b881",
+                        "text": "Live",
+                        "index": 2
+                      },
+                      "Finished": {
+                        "color": "#56b881",
+                        "text": "Finished",
+                        "index": 3
+                      },
+                      "Running": {
+                        "color": "#338ced",
+                        "text": "Running",
+                        "index": 4
+                      },
+                      "Paused": {
+                        "color": "#f2a600",
+                        "text": "Paused",
+                        "index": 5
+                      },
+                      "Down": {
+                        "color": "#e02f44",
+                        "text": "Down",
+                        "index": 6
+                      },
+                      "Failed": {
+                        "color": "#e02f44",
+                        "text": "Failed",
+                        "index": 7
+                      },
+                      "Not run yet": {
+                        "color": "#c7ccd4",
+                        "text": "Not run yet",
+                        "index": 8
+                      },
+                      "Not started": {
+                        "color": "#c7ccd4",
+                        "text": "Not started",
+                        "index": 9
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:DD MMM HH:mm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Took"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usually takes"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Switch"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "On": {
+                        "color": "#c7ccd4",
+                        "text": "On",
+                        "index": 0
+                      },
+                      "Off": {
+                        "color": "#f2a600",
+                        "text": "Off",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "airflow-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH dags AS (SELECT *, CASE WHEN n <= 3 THEN 'Sales' WHEN n <= 6 THEN 'Inventory' WHEN n <= 9 THEN 'Cold chain' WHEN n = 10 THEN '360 view' ELSE 'Whole pipeline' END AS mart, substr(dag_id, 5) AS name FROM (SELECT dag_id, is_paused, substring(dag_id from '^dag_(\\d+)')::int AS n FROM dag WHERE is_active AND dag_id ~ '^dag_\\d+') x), last_run AS (SELECT DISTINCT ON (dag_id) dag_id, run_id, state, start_date, end_date FROM dag_run WHERE start_date IS NOT NULL ORDER BY dag_id, start_date DESC), timed AS (SELECT r.dag_id, EXTRACT(EPOCH FROM r.end_date - r.start_date)::float8 AS sec, ROW_NUMBER() OVER (PARTITION BY r.dag_id ORDER BY r.start_date DESC) AS k FROM dag_run r WHERE r.state = 'success' AND r.end_date IS NOT NULL AND NOT EXISTS (SELECT 1 FROM task_instance t WHERE t.dag_id = r.dag_id AND t.run_id = r.run_id AND t.task_id = 'load_chunk' AND t.state = 'skipped')),\nspeed AS (SELECT dag_id, MAX(sec) FILTER (WHERE k = 1) AS latest, percentile_cont(0.5) WITHIN GROUP (ORDER BY sec) FILTER (WHERE k BETWEEN 2 AND 11) AS usual FROM timed GROUP BY 1), tries AS (SELECT dag_id, run_id, COUNT(*) FILTER (WHERE try_number > 1) AS retried FROM task_instance GROUP BY 1, 2)\nSELECT dags.name AS \"DAG\", mart AS \"Part of\", CASE state WHEN 'success' THEN 'OK' WHEN 'failed' THEN 'Failed' WHEN 'running' THEN 'Running' ELSE 'Not run yet' END AS \"Newest run\", start_date AS \"Started\", EXTRACT(EPOCH FROM COALESCE(end_date, now()) - start_date)::float8 AS \"Took\", usual AS \"Usually takes\", retried AS \"Tasks retried\", CASE WHEN is_paused THEN 'Off' ELSE 'On' END AS \"Switch\"\nFROM dags LEFT JOIN last_run USING (dag_id) LEFT JOIN speed USING (dag_id) LEFT JOIN tries USING (dag_id, run_id) ORDER BY dags.dag_id"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Failed tasks",
+      "description": "Tasks that failed in the time range at the top right, newest first. Now: whether it was solved by a retry or by a later run of the DAG.",
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 11,
+        "h": 7
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "airflow-db"
+      },
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        },
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "No task failed",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "unit",
+                "value": "time:DD MMM HH:mm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Now"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "OK after retry": {
+                        "color": "#56b881",
+                        "text": "OK after retry",
+                        "index": 0
+                      },
+                      "OK in later run": {
+                        "color": "#56b881",
+                        "text": "OK in later run",
+                        "index": 1
+                      },
+                      "Trying again": {
+                        "color": "#338ced",
+                        "text": "Trying again",
+                        "index": 2
+                      },
+                      "Still failed": {
+                        "color": "#e02f44",
+                        "text": "Still failed",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "airflow-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH dags AS (SELECT *, CASE WHEN n <= 3 THEN 'Sales' WHEN n <= 6 THEN 'Inventory' WHEN n <= 9 THEN 'Cold chain' WHEN n = 10 THEN '360 view' ELSE 'Whole pipeline' END AS mart, substr(dag_id, 5) AS name FROM (SELECT dag_id, is_paused, substring(dag_id from '^dag_(\\d+)')::int AS n FROM dag WHERE is_active AND dag_id ~ '^dag_\\d+') x), last_run AS (SELECT DISTINCT ON (dag_id) dag_id, run_id, state, start_date, end_date FROM dag_run WHERE start_date IS NOT NULL ORDER BY dag_id, start_date DESC), f AS (SELECT dag_id, task_id, run_id, COUNT(*) AS n, MAX(end_date) AS ts FROM task_fail WHERE $__timeFilter(end_date) GROUP BY 1, 2, 3)\nSELECT ts AS \"When\", dags.name AS \"DAG\", f.task_id AS \"Task\", CASE WHEN t.state = 'success' THEN 'OK after retry' WHEN l.state = 'success' THEN 'OK in later run' WHEN t.state = 'up_for_retry' OR l.state = 'running' THEN 'Trying again' ELSE 'Still failed' END AS \"Now\"\nFROM f JOIN dags USING (dag_id) LEFT JOIN last_run l USING (dag_id) LEFT JOIN (SELECT dag_id, task_id, run_id, MIN(state) AS state FROM task_instance GROUP BY 1, 2, 3) t ON t.dag_id = f.dag_id AND t.task_id = f.task_id AND t.run_id = f.run_id ORDER BY ts DESC LIMIT 50"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Checks to look at",
+      "description": "Data checks whose newest result is a failure or a warning, failures first. Warnings do not stop a DAG.",
+      "gridPos": {
+        "x": 11,
+        "y": 41,
+        "w": 13,
+        "h": 7
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        },
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "Every check passed",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Result"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Failed": {
+                        "color": "#e02f44",
+                        "text": "Failed",
+                        "index": 0
+                      },
+                      "Warning": {
+                        "color": "#f2a600",
+                        "text": "Warning",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Part of"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rows"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wave"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "unit",
+                "value": "time:DD MMM HH:mm"
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH res AS (\nSELECT 'Inventory' AS mart, 'dag_04 source files' AS stage, \"Wave\" AS wave, \"SourceFile\" AS object, \"CheckName\" AS chk, \"Status\" AS status, \"FailedRows\"::bigint AS failed, \"Detail\"::text AS detail, \"MeasuredAt\"::timestamp AS ts FROM inv_source_check_metrics\nUNION ALL SELECT 'Inventory', 'dag_04 ' || \"Stage\", \"Wave\", \"TableName\", \"CheckName\", \"Status\", \"FailedRows\", \"Detail\"::text, \"MeasuredAt\"::timestamp FROM inv_staging_check_metrics\nUNION ALL SELECT 'Inventory', \"Stage\", \"Wave\", \"Object\", \"CheckName\", \"Status\", \"FailedRows\", \"Detail\"::text, \"MeasuredAt\"::timestamp FROM inv_dwh_check_metrics\nUNION ALL SELECT 'Cold chain', \"Stage\", \"Wave\", \"Object\", \"CheckName\", \"Status\", \"FailedRows\", \"Detail\"::text, \"MeasuredAt\"::timestamp FROM cc_dwh_check_metrics\nUNION ALL SELECT '360 view', \"Stage\", \"Wave\", \"Object\", \"CheckName\", \"Status\", \"FailedRows\", \"Detail\"::text, \"MeasuredAt\"::timestamp FROM c360_dwh_check_metrics\nUNION ALL SELECT 'Sales', 'dag_01 load', m.\"BatchFolder\", m.\"TableName\", 'no rows rejected', CASE WHEN r.n > 0 THEN 'WARN' ELSE 'PASS' END, COALESCE(r.n, 0), COALESCE(r.why, ''), m.\"MeasuredAt\"::timestamp\nFROM ingestion_metrics m LEFT JOIN (SELECT \"TableName\", \"BatchFolder\", COUNT(DISTINCT \"RowData\") AS n, MIN(\"Reason\") AS why FROM rejected_rows GROUP BY 1, 2) r ON r.\"TableName\" = m.\"TableName\" AND r.\"BatchFolder\" = m.\"BatchFolder\" WHERE m.\"TableName\" NOT LIKE 'inv\\_%'),\nnow_ AS (SELECT DISTINCT ON (mart, stage, wave, object, chk) * FROM res WHERE status <> 'INFO' ORDER BY mart, stage, wave, object, chk, ts DESC) SELECT CASE status WHEN 'FAIL' THEN 'Failed' ELSE 'Warning' END AS \"Result\", mart AS \"Part of\", object || ': ' || chk AS \"Check\", failed AS \"Rows\", wave AS \"Wave\", ts AT TIME ZONE 'UTC' AS \"When\" FROM now_ WHERE status IN ('FAIL', 'WARN') ORDER BY (status = 'FAIL') DESC, ts DESC LIMIT 100"
+        }
+      ]
+    }
+  ]
+}
