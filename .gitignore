@@ -19,3 +19,5 @@ __pycache__/
 *.duckdb
 ClarityPharma_SDI.pbix
 SDI.pbix
+agriculture_activity.pbix
+SDI_Inventory.pbix
