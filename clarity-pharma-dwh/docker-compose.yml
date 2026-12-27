@@ -111,6 +111,8 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_DATE_FORMATS_INTERVAL_DAY: "DD MMM"
+      GF_DATE_FORMATS_INTERVAL_HOUR: "DD MMM HH:mm"
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning

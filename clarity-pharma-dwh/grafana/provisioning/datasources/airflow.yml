@@ -1,0 +1,19 @@
+apiVersion: 1
+
+# Lets Grafana read Airflow's own database: which DAGs ran, failed or are running.
+# The dashboard only runs SELECT queries on it.
+datasources:
+  - name: Airflow
+    uid: airflow-db
+    type: postgres
+    access: proxy
+    url: postgres-airflow:5432
+    database: airflow
+    user: airflow
+    secureJsonData:
+      password: airflow
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1500
+    isDefault: false
+    editable: true
