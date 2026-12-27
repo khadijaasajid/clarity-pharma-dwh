@@ -2,13 +2,14 @@
 
 This project follows medicines from the factory to the pharmacy. It collects sales, stock, delivery and temperature data, puts it in one database, and shows it on dashboards.
 
-It was built in three phases:
+It was built in four phases:
 
 | Phase | Topic | What it helps answer |
 |---|---|---|
 | 1 | Sales and demand | Which medicines sell, and are we meeting hospital demand? |
 | 2 | Inventory | What is running out, what is overstocked, and what expires soon? |
 | 3 | Cold chain | Were medicines kept at a safe temperature, and did they arrive on time? |
+| 4 | Everything together | What should we do with each medicine, and is the data loading working? |
 
 **Made by:** Khadija Sajid (36229) and Syeda Rumaisa Javed (36227)
 
@@ -17,7 +18,7 @@ It was built in three phases:
 1. Data files are checked and loaded into **PostgreSQL**. Bad rows are set aside.
 2. The clean data is organised into reporting tables in **DuckDB**.
 3. The results are saved as files for **Power BI**, which shows the business dashboards.
-4. **Grafana** shows how well the data loading itself is going.
+4. **Grafana** shows how well the data loading is going, plus live temperatures.
 
 **Airflow** runs these steps in order, and everything except Power BI runs in **Docker**.
 
@@ -87,15 +88,32 @@ In Airflow, wait until `dag_06_inv_rekey_kpis` has finished for all three parts.
    ```
 
 2. In Airflow, switch on `dag_07_cc_stream`. It loads new sensor readings every 2 minutes and takes about 50 minutes in total.
-3. Run `dag_08_cc_transform`. When it finishes, run `dag_09_cc_kpis`.
 
-You can run step 3 before all the readings are in. Run both again later to add the rest.
+You don't have to wait for all of it. Go on once some readings are in, and repeat the next step later to add the rest.
 
-### 5. Open the report
+### 5. Join everything (Phase 4)
 
-Open `powerbi/SDI_Inventory_ColdChain.pbix` in Power BI Desktop. To load new data, point it to your own `data/exports` folder and click **Refresh**.
+Close Power BI and Excel, then run `dag_11_master_pipeline` in Airflow. It updates sales, inventory and cold chain in the right order, then builds the 360° inventory view.
 
-### 6. Stop it
+It skips sales if there is nothing new, tries again if a job fails, and warns you if a part takes too long. Run it again whenever there is new data.
+
+### 6. Open the report
+
+Open `powerbi/SDI_Inventory_ColdChain_360.pbix` in Power BI Desktop. To load new data, point it to your own `data/exports` folder and click **Refresh**.
+
+### 7. Try the live simulator (optional)
+
+The simulator acts like a small company that never closes. It keeps making new batches, deliveries, stock counts, sales and sensor readings, and you can watch them in Grafana on the **Live Operations (simulator)** dashboard.
+
+```
+docker exec clarity-pipeline-api python live_simulator.py start
+docker exec clarity-pipeline-api python live_simulator.py status
+docker exec clarity-pipeline-api python live_simulator.py stop
+```
+
+Its data is made up and kept in separate tables, so it doesn't change the other dashboards.
+
+### 8. Stop it
 
 ```
 docker compose down
@@ -112,6 +130,8 @@ Your data is kept for next time.
 | `dag_04` to `dag_06` | Load, organise and export inventory |
 | `dag_04_inv_daily` | Starts the inventory load once a day |
 | `dag_07` to `dag_09` | Load, organise and export cold chain data |
+| `dag_10` | Joins sales, inventory and cold chain, and picks an action for each medicine in each warehouse |
+| `dag_11` | Runs the other jobs in the right order (except `dag_00` and `dag_07`) |
 
 ## Dashboards
 
@@ -120,6 +140,7 @@ Your data is kept for next time.
 - **Sales:** sales and demand, fast and slow moving medicines, expiry risk
 - **Inventory:** stock overview, stockouts and overstock, near-expiry stock, which stock to ship first and replenishment
 - **Cold chain:** on-time deliveries and freight cost by carrier
+- **360° Inventory:** what to do with each medicine, such as order, move, sell first or check quality
 
 **Grafana**
 
@@ -128,14 +149,17 @@ Your data is kept for next time.
 - **Query:** how fast queries run
 - **Streaming Ingestion:** sensor data loaded in Phase 1, speed and rejected rows
 - **Cold Chain Live (charts):** live temperatures, unsafe zones and vehicles, and sensor data loaded and rejected
+- **Pipeline Health (all marts):** whether every job worked, how long it took, and data checks
+- **Live Operations (simulator):** live sales, stock, deliveries and sensors from the simulator
 
 ## Folders
 
 | Folder | What is in it |
 |---|---|
 | `clarity-pharma-dwh/` | All the code, the Grafana dashboards and the Power BI file |
-| `report/` | Written reports for each phase |
-| `dashboards_pdfs/` | Dashboards as PDFs |
+| `report/` | Written reports for Phases 1 to 3 |
+| `dashboards_pdfs/` | Dashboards for Phases 1 to 3 as PDFs |
+| `Phase4_Dashboard/` | Phase 4 report, dashboards and screenshots |
 | `excel/` | Table designs and dashboard planning |
 | `video/` | Link to the demo video |
 
