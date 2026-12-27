@@ -1,0 +1,1363 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "liveNow": false,
+  "links": [
+    {
+      "title": "Pipeline Health",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/pipeline-health",
+      "targetBlank": false,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": ""
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Simulator",
+      "description": "Running: the simulator gave a sign of life in the last 20 seconds.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Running": {
+                  "color": "#56b881",
+                  "text": "Running",
+                  "index": 0
+                },
+                "Stopped": {
+                  "color": "#f2a600",
+                  "text": "Stopped",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE WHEN (SELECT \"Status\" = 'Running' AND \"LastBeat\" > now() - interval '20 seconds' FROM sim.control) THEN 'Running' ELSE 'Stopped' END AS \"Simulator\" "
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Sales today",
+      "description": "Simulated sales since midnight, after discount.",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "unit": "currency:PKR ",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(SUM(\"NetSalesPKR\"), 0)::float8 AS \"Sales\" FROM sim.sales WHERE \"SoldAt\" >= date_trunc('day', now() AT TIME ZONE 'Asia/Karachi') AT TIME ZONE 'Asia/Karachi'"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Packs sold today",
+      "description": "Packs sold in all pharmacies since midnight.",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "unit": "locale",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(SUM(\"Packs\"), 0)::float8 AS \"Packs\" FROM sim.sales WHERE \"SoldAt\" >= date_trunc('day', now() AT TIME ZONE 'Asia/Karachi') AT TIME ZONE 'Asia/Karachi'"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Batches released today",
+      "description": "Medicine batches that passed the quality check since midnight.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::float8 AS \"Batches\" FROM sim.batches WHERE \"ReleasedAt\" >= date_trunc('day', now() AT TIME ZONE 'Asia/Karachi') AT TIME ZONE 'Asia/Karachi' AND \"Status\" <> 'Rejected'"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Trucks on the road",
+      "description": "Deliveries on their way right now.",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::float8 AS \"Trucks\" FROM sim.shipments WHERE \"Status\" = 'On the road'"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Sensors out of range",
+      "description": "Cold rooms and trucks that are too warm or too cold right now.",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 30
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#56b881",
+                "value": null
+              },
+              {
+                "color": "#e02f44",
+                "value": 1
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE \"OutOfRange\")::float8 AS \"Out\" FROM sim.sensor_readings WHERE \"ReadAt\" = (SELECT MAX(\"ReadAt\") FROM sim.sensor_readings)"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Sales (PKR)",
+      "description": "Simulated sales per 30 seconds (longer steps when you look further back).",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "showPoints": "never",
+            "axisGridShow": true
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(\"SoldAt\", $__interval), SUM(\"NetSalesPKR\")::float8 AS \"Sales\" FROM sim.sales\nWHERE $__timeFilter(\"SoldAt\") AND \"SoldAt\" < to_timestamp(floor(extract(epoch FROM now()) / ($__interval_ms / 1000)) * ($__interval_ms / 1000)) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "interval": "30s"
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Stock per warehouse (packs)",
+      "description": "Packs in every warehouse, saved every 30 seconds. A line goes down when trucks leave and up when a new batch arrives.",
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "unit": "locale",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "axisGridShow": true,
+            "spanNulls": 120000
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Northeast"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Midwest"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f2a600"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Southern"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3cbcc3"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Western"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9d7be0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Southeast"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e377a8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cold Chain Hub"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#56b881"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"SnapshotAt\" AS \"time\", SUM(\"Packs\") FILTER (WHERE \"WarehouseID\" = 'WH001')::float8 AS \"Northeast\", SUM(\"Packs\") FILTER (WHERE \"WarehouseID\" = 'WH002')::float8 AS \"Midwest\", SUM(\"Packs\") FILTER (WHERE \"WarehouseID\" = 'WH003')::float8 AS \"Southern\", SUM(\"Packs\") FILTER (WHERE \"WarehouseID\" = 'WH004')::float8 AS \"Western\", SUM(\"Packs\") FILTER (WHERE \"WarehouseID\" = 'WH005')::float8 AS \"Southeast\", SUM(\"Packs\") FILTER (WHERE \"WarehouseID\" = 'WH006')::float8 AS \"Cold Chain Hub\" FROM sim.stock_snapshots WHERE $__timeFilter(\"SnapshotAt\") GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "bargauge",
+      "title": "Batches being made",
+      "description": "How far every open batch is, from the start of production to the end of the quality check.",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "/^Done$/",
+          "values": true
+        },
+        "showUnfilled": true,
+        "valueMode": "text",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 14
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#f2a600"
+          },
+          "mappings": [],
+          "noValue": "No batch right now",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"MedicineName\" || ', ' || \"PlannedPacks\" || ' packs' || CASE \"Status\" WHEN 'Quality check' THEN ' (quality check)' ELSE '' END AS \"Batch\",\nLEAST(100, GREATEST(0, 100 * EXTRACT(EPOCH FROM now() - \"StartedAt\") / EXTRACT(EPOCH FROM \"TestedAt\" - \"StartedAt\")))::float8 AS \"Done\" FROM sim.batches WHERE \"Status\" IN ('In production', 'Quality check') ORDER BY \"StartedAt\" LIMIT 5"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "bargauge",
+      "title": "Deliveries on the road",
+      "description": "How far every truck is. WH is a warehouse, PHR a pharmacy, PLT a plant.",
+      "gridPos": {
+        "x": 8,
+        "y": 11,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "/^Done$/",
+          "values": true
+        },
+        "showUnfilled": true,
+        "valueMode": "text",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 14
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3cbcc3"
+          },
+          "mappings": [],
+          "noValue": "No truck right now",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"FromID\" || ' to ' || \"ToID\" AS \"Delivery\", LEAST(100, GREATEST(0, 100 * EXTRACT(EPOCH FROM now() - \"DispatchedAt\") / EXTRACT(EPOCH FROM \"ArrivesAt\" - \"DispatchedAt\")))::float8 AS \"Done\"\nFROM sim.shipments WHERE \"Status\" = 'On the road' ORDER BY \"DispatchedAt\" LIMIT 6"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "New records per minute",
+      "description": "What each of the five threads wrote. All five run at the same time.",
+      "gridPos": {
+        "x": 16,
+        "y": 11,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "showPoints": "never",
+            "axisGridShow": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sensors"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3cbcc3"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sales"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stock"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#56b881"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Shipments"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9d7be0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Manufacturing"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f2a600"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"Minute\" AS \"time\", COALESCE(SUM(\"Events\") FILTER (WHERE \"Stream\" = 'sensors'), 0)::float8 AS \"Sensors\", COALESCE(SUM(\"Events\") FILTER (WHERE \"Stream\" = 'sales'), 0)::float8 AS \"Sales\", COALESCE(SUM(\"Events\") FILTER (WHERE \"Stream\" = 'stock'), 0)::float8 AS \"Stock\", COALESCE(SUM(\"Events\") FILTER (WHERE \"Stream\" = 'shipments'), 0)::float8 AS \"Shipments\", COALESCE(SUM(\"Events\") FILTER (WHERE \"Stream\" = 'manufacturing'), 0)::float8 AS \"Manufacturing\" FROM sim.events_per_minute WHERE $__timeFilter(\"Minute\") AND \"Minute\" < date_trunc('minute', now()) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "interval": "1m"
+    },
+    {
+      "id": 12,
+      "type": "status-history",
+      "title": "Sensors",
+      "description": "One square per sensor and minute. Red: at least one reading was too warm or too cold. Dark: the truck was parked.",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 13
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "colWidth": 0.92,
+        "rowHeight": 0.82,
+        "showValue": "never",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No reading",
+                  "color": "#14161a",
+                  "index": 0
+                },
+                "1": {
+                  "text": "OK",
+                  "color": "#56b881",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Out of range",
+                  "color": "#e02f44",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#338ced",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 95,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH m AS (SELECT generate_series(date_trunc('minute', $__timeTo()::timestamptz) - interval '29 minutes', date_trunc('minute', $__timeTo()::timestamptz), interval '1 minute') AS t),\nr AS (SELECT date_trunc('minute', \"ReadAt\") AS t, \"DeviceID\" AS d, bool_or(\"OutOfRange\") AS bad FROM sim.sensor_readings\n  WHERE \"ReadAt\" >= date_trunc('minute', $__timeTo()::timestamptz) - interval '29 minutes' AND \"ReadAt\" <= $__timeTo()::timestamptz GROUP BY 1, 2)\nSELECT m.t AS \"time\", regexp_replace(replace(replace(replace(d.d, '-AMB-01', ''), 'WH006-COLD-0', 'Cold room '), 'COLD-TRUCK-', 'Cold truck '), '^TRUCK-', 'Truck ') AS metric, (CASE WHEN r.bad THEN 2 WHEN r.d IS NOT NULL THEN 1 ELSE 0 END)::float8 AS value\nFROM m CROSS JOIN (SELECT DISTINCT d FROM r) d LEFT JOIN r ON r.t = m.t AND r.d = d.d ORDER BY 1, d.d LIKE '%TRUCK%', d.d"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Newest sales",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        },
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "-",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#c7ccd4",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Medicine"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Packs"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PKR"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \"SoldAt\" AS \"Time\", \"PharmacyName\" AS \"Pharmacy\", \"MedicineName\" AS \"Medicine\", \"Packs\", \"NetSalesPKR\"::float8 AS \"PKR\"\nFROM sim.sales ORDER BY \"SoldAt\" DESC LIMIT 7"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Newest temperature problems",
+      "description": "Each time a sensor went out of its range, newest first. Highest or lowest is the reading furthest outside the range.",
+      "gridPos": {
+        "x": 12,
+        "y": 33,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        },
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "None so far",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#c7ccd4",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Highest or lowest"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Now"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Still on": {
+                        "color": "#e02f44",
+                        "text": "Still on",
+                        "index": 0
+                      },
+                      "Over": {
+                        "color": "#56b881",
+                        "text": "Over",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH r AS (SELECT * FROM sim.sensor_readings WHERE \"OutOfRange\" AND \"ReadAt\" > now() - interval '6 hours'),\ns AS (SELECT *, CASE WHEN \"ReadAt\" - LAG(\"ReadAt\") OVER (PARTITION BY \"DeviceID\" ORDER BY \"ReadAt\") < interval '60 seconds' THEN 0 ELSE 1 END AS first FROM r),\ng AS (SELECT *, SUM(first) OVER (PARTITION BY \"DeviceID\" ORDER BY \"ReadAt\") AS k FROM s)\nSELECT MIN(\"ReadAt\") AS \"Time\", regexp_replace(replace(replace(replace(\"DeviceID\", '-AMB-01', ''), 'WH006-COLD-0', 'Cold room '), 'COLD-TRUCK-', 'Cold truck '), '^TRUCK-', 'Truck ') AS \"Sensor\",\n(array_agg(\"TemperatureC\" ORDER BY GREATEST(\"TemperatureC\" - \"MaxTempC\", \"MinTempC\" - \"TemperatureC\") DESC))[1]::float8 AS \"Highest or lowest\",\nMIN(\"MinTempC\") || ' to ' || MIN(\"MaxTempC\") || ' °C' AS \"Allowed\", CASE WHEN MAX(\"ReadAt\") > now() - interval '12 seconds' THEN 'Still on' ELSE 'Over' END AS \"Now\"\nFROM g GROUP BY \"DeviceID\", k HAVING COUNT(*) > 1 ORDER BY 1 DESC LIMIT 7"
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "tags": [
+    "clarity-pharma",
+    "live",
+    "phase-4"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Live Operations (simulator)",
+  "uid": "live-operations",
+  "version": 1,
+  "weekStart": ""
+}
