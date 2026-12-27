@@ -139,15 +139,3 @@ Your data is kept for next time.
 | `excel/` | Table designs and dashboard planning |
 | `video/` | Link to the demo video |
 
-## Good to know
-
-- The 2026 data is generated, not real.
-- The vehicles in Phase 3 are made up, because the original data has none.
-- 11 temperature problems were added on purpose to test the dashboards. They are labelled as tests.
-- Amounts are in Pakistani rupees, at 280 PKR per US dollar.
-
-## If something goes wrong
-
-- **A page does not open:** give it a few more minutes, then run `docker compose ps` to see what is running.
-- **A job says the DuckDB file is locked:** close anything that has it open, and wait for other jobs to finish.
-- **"Baseline folder not found":** check that the 7 files are in `data/baseline`.
