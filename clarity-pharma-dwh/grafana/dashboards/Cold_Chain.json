@@ -1,0 +1,1876 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Stream",
+      "description": "Live: new readings arrived in the last 5 minutes. Paused: dag_07_cc_stream is switched off or has stopped. The batch and its % are in Stream health at the bottom.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 34
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "Live.*",
+                "result": {
+                  "color": "#56b881",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "Paused.*",
+                "result": {
+                  "color": "#f2a600",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": ".*",
+                "result": {
+                  "color": "#e6e9ef",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "noValue": "Waiting for batch_1: switch on dag_07_cc_stream",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1e3c68",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE WHEN age IS NULL THEN 'Not started' WHEN w = 'batch_2' AND pct = 100 THEN 'Finished' ELSE CASE WHEN age < interval '5 minutes' THEN 'Live' ELSE 'Paused' END END AS \"Stream\" FROM (SELECT 1) one LEFT JOIN (SELECT \"Wave\" AS w, now() - \"LoadedAt\" AS age, ROUND(100.0 * \"ToRow\" / \"FileRows\") AS pct FROM cc_stream_metrics ORDER BY \"LoadedAt\" DESC LIMIT 1) s ON true",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Zones out of range",
+      "description": "At least one reading outside the temperature or humidity limit in the newest load.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 34
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "Waiting for batch_1: switch on dag_07_cc_stream",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#56b881",
+                "value": null
+              },
+              {
+                "color": "#f2a600",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "suffix: of 24"
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(DISTINCT \"StorageZoneID\") AS \"n\" FROM cc_iot_readings WHERE \"LoadRunID\" = (SELECT \"LoadRunID\" FROM cc_stream_metrics WHERE \"Wave\" <> 'baseline' ORDER BY \"LoadedAt\" DESC LIMIT 1) AND \"SourceBatch\" <> 'baseline' AND \"AssetType\" = 'WarehouseZone' AND (\"TemperatureBreachFlag\" = 'Y' OR \"HumidityBreachFlag\" = 'Y')",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Vehicles out of range",
+      "description": "At least one reading outside the temperature or humidity limit in the newest load.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 34
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "Waiting for batch_1: switch on dag_07_cc_stream",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#56b881",
+                "value": null
+              },
+              {
+                "color": "#f2a600",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "suffix: of 20"
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(DISTINCT \"VehicleID\") AS \"n\" FROM cc_iot_readings WHERE \"LoadRunID\" = (SELECT \"LoadRunID\" FROM cc_stream_metrics WHERE \"Wave\" <> 'baseline' ORDER BY \"LoadedAt\" DESC LIMIT 1) AND \"SourceBatch\" <> 'baseline' AND \"AssetType\" = 'Shipment' AND (\"TemperatureBreachFlag\" = 'Y' OR \"HumidityBreachFlag\" = 'Y')",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Date in the data",
+      "description": "The stream replays the dataset. This is the date on the newest readings, not today's date.",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 34
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#e6e9ef"
+          },
+          "mappings": [],
+          "noValue": "Waiting for batch_1: switch on dag_07_cc_stream",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1e3c68",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(\"LastEventUTC\", 'DD Mon YYYY') AS \"Date\" FROM cc_stream_metrics ORDER BY \"LoadedAt\" DESC LIMIT 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "trend",
+      "title": "Temperature in $zone",
+      "description": "The newest 30 days in the data for one zone, one reading every 3 hours. Pick the zone at the top left. The dates are dates in the data, so the time range at the top right does not change this chart.",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 14,
+        "h": 10
+      },
+      "options": {
+        "xField": "Date",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [],
+          "noValue": "No readings for this zone yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1e3c68",
+                "value": null
+              }
+            ]
+          },
+          "unit": "celsius",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "axisGridShow": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Date"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:DD MMM"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Temperature"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#c7ccd4"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Highest allowed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    8,
+                    6
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lowest allowed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    8,
+                    6
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Out of range"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e02f44"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 11
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT (EXTRACT(EPOCH FROM \"EventTimestampUTC\") * 1000)::float8 AS \"Date\", \"TemperatureC\"::float8 AS \"Temperature\", \"StorageMaxTempC\"::float8 AS \"Highest allowed\", \"StorageMinTempC\"::float8 AS \"Lowest allowed\", CASE WHEN \"TemperatureC\" > \"StorageMaxTempC\" OR \"TemperatureC\" < \"StorageMinTempC\" THEN \"TemperatureC\"::float8 END AS \"Out of range\" FROM cc_iot_readings WHERE \"AssetType\" = 'WarehouseZone' AND \"StorageZoneID\" = '$zone' AND \"EventTimestampUTC\" > (SELECT \"LastEventUTC\" FROM cc_stream_metrics ORDER BY \"LoadedAt\" DESC LIMIT 1) - interval '30 days' ORDER BY 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "trend",
+      "title": "Temperature breaches per day",
+      "description": "All zones and vehicles, newest 30 days in the data. Out-of-range readings in a row count as one breach, on the day it started. Humidity is not counted here.",
+      "gridPos": {
+        "x": 14,
+        "y": 3,
+        "w": 10,
+        "h": 10
+      },
+      "options": {
+        "xField": "Date",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1e3c68"
+          },
+          "mappings": [],
+          "noValue": "",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1e3c68",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "barWidthFactor": 0.7,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Date"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:DD MMM"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Too warm"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Too cold"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH e AS (SELECT (SELECT \"LastEventUTC\" FROM cc_stream_metrics ORDER BY \"LoadedAt\" DESC LIMIT 1) AS t), r AS (SELECT \"DeviceID\", \"EventTimestampUTC\" AS t0, CASE WHEN \"TemperatureC\" > \"StorageMaxTempC\" THEN 1 WHEN \"TemperatureC\" < \"StorageMinTempC\" THEN -1 ELSE 0 END AS side FROM cc_iot_readings, e WHERE \"EventTimestampUTC\" > e.t - interval '31 days'), s AS (SELECT *, LAG(side, 1, 0) OVER (PARTITION BY \"DeviceID\" ORDER BY t0) AS prev FROM r), b AS (SELECT t0::date AS d, side FROM s WHERE side <> 0 AND side <> prev) SELECT (EXTRACT(EPOCH FROM g.d) * 1000)::float8 AS \"Date\", COUNT(*) FILTER (WHERE side = 1) AS \"Too warm\", COUNT(*) FILTER (WHERE side = -1) AS \"Too cold\" FROM e CROSS JOIN LATERAL generate_series((e.t - interval '1 second')::date - 29, (e.t - interval '1 second')::date, interval '1 day') g(d) LEFT JOIN b ON b.d = g.d GROUP BY g.d ORDER BY 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "status-history",
+      "title": "Warehouse zones",
+      "description": "Limits: 15 to 25 °C and 65% humidity in AMB zones, 2 to 8 °C and 75% in COLD zones. One column = one 2-minute load, showing its worst reading. Far out = 3 °C or 5 points of humidity outside the limit, or more. Empty after a pause? Choose a longer time range at the top right.",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 14
+      },
+      "options": {
+        "colWidth": 0.94,
+        "rowHeight": 0.8,
+        "showValue": "never",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#22344f"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "In range",
+                  "color": "#22344f",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Out of range",
+                  "color": "#f2a600",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Far out",
+                  "color": "#e02f44",
+                  "index": 2
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No load",
+                  "color": "#14161a",
+                  "index": 3
+                }
+              }
+            }
+          ],
+          "noValue": "No loads in this time range",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1e3c68",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 95,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH loads AS (SELECT *, date_bin(interval '2 minutes', MIN(\"LoadedAt\" - n * interval '2 minutes') OVER (ORDER BY n ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) + n * interval '2 minutes', TIMESTAMPTZ '2000-01-01') AS slot FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY \"LoadedAt\") AS n FROM cc_stream_metrics WHERE $__timeFilter(\"LoadedAt\") AND \"Wave\" <> 'baseline') m), runs AS (SELECT \"LoadedAt\", slot FROM loads UNION ALL SELECT NULL, COALESCE(MIN(slot), date_bin(interval '2 minutes', now(), TIMESTAMPTZ '2000-01-01')) - g * interval '2 minutes' FROM generate_series(1, 2) g LEFT JOIN loads ON true GROUP BY g HAVING COUNT(slot) + g <= 2), who AS (SELECT DISTINCT \"StorageZoneID\" AS k FROM cc_iot_readings WHERE \"AssetType\" = 'WarehouseZone'), r AS (SELECT \"LoadedAt\", \"StorageZoneID\" AS k, MAX(GREATEST(CASE WHEN '$measure' = 'humidity' OR GREATEST(\"TemperatureC\" - \"StorageMaxTempC\", \"StorageMinTempC\" - \"TemperatureC\", 0) = 0 THEN 0 WHEN GREATEST(\"TemperatureC\" - \"StorageMaxTempC\", \"StorageMinTempC\" - \"TemperatureC\", 0) >= 3 THEN 2 ELSE 1 END, CASE WHEN '$measure' = 'temperature' OR GREATEST(\"RelativeHumidityPct\" - \"MaxHumidityPct\", 0) = 0 THEN 0 WHEN GREATEST(\"RelativeHumidityPct\" - \"MaxHumidityPct\", 0) >= 5 THEN 2 ELSE 1 END)) AS v FROM cc_iot_readings WHERE $__timeFilter(\"LoadedAt\") AND \"SourceBatch\" <> 'baseline' AND \"AssetType\" = 'WarehouseZone' GROUP BY 1, 2) SELECT runs.slot AS \"time\", who.k AS metric, r.v::float8 AS value FROM runs CROSS JOIN who LEFT JOIN r ON r.\"LoadedAt\" = runs.\"LoadedAt\" AND r.k = who.k ORDER BY 1, 2",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "status-history",
+      "title": "Vehicles",
+      "description": "Limits follow the medicines on board. A gap = no trip. Vehicles are made up (4 per carrier) and every vehicle breach is a labelled test. One column = one 2-minute load, showing its worst reading. Far out = 3 °C or 5 points of humidity outside the limit, or more. Empty after a pause? Choose a longer time range at the top right.",
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 14
+      },
+      "options": {
+        "colWidth": 0.94,
+        "rowHeight": 0.8,
+        "showValue": "never",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#22344f"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "In range",
+                  "color": "#22344f",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Out of range",
+                  "color": "#f2a600",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Far out",
+                  "color": "#e02f44",
+                  "index": 2
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No trip",
+                  "color": "#14161a",
+                  "index": 3
+                }
+              }
+            }
+          ],
+          "noValue": "No trip",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1e3c68",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 95,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "pluginVersion": "10.2.0",
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH loads AS (SELECT *, date_bin(interval '2 minutes', MIN(\"LoadedAt\" - n * interval '2 minutes') OVER (ORDER BY n ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) + n * interval '2 minutes', TIMESTAMPTZ '2000-01-01') AS slot FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY \"LoadedAt\") AS n FROM cc_stream_metrics WHERE $__timeFilter(\"LoadedAt\") AND \"Wave\" <> 'baseline') m), runs AS (SELECT \"LoadedAt\", slot FROM loads UNION ALL SELECT NULL, COALESCE(MIN(slot), date_bin(interval '2 minutes', now(), TIMESTAMPTZ '2000-01-01')) - g * interval '2 minutes' FROM generate_series(1, 2) g LEFT JOIN loads ON true GROUP BY g HAVING COUNT(slot) + g <= 2), who AS (SELECT DISTINCT \"VehicleID\" AS k FROM cc_shipment_vehicle), r AS (SELECT \"LoadedAt\", \"VehicleID\" AS k, MAX(GREATEST(CASE WHEN '$measure' = 'humidity' OR GREATEST(\"TemperatureC\" - \"StorageMaxTempC\", \"StorageMinTempC\" - \"TemperatureC\", 0) = 0 THEN 0 WHEN GREATEST(\"TemperatureC\" - \"StorageMaxTempC\", \"StorageMinTempC\" - \"TemperatureC\", 0) >= 3 THEN 2 ELSE 1 END, CASE WHEN '$measure' = 'temperature' OR GREATEST(\"RelativeHumidityPct\" - \"MaxHumidityPct\", 0) = 0 THEN 0 WHEN GREATEST(\"RelativeHumidityPct\" - \"MaxHumidityPct\", 0) >= 5 THEN 2 ELSE 1 END)) AS v FROM cc_iot_readings WHERE $__timeFilter(\"LoadedAt\") AND \"SourceBatch\" <> 'baseline' AND \"AssetType\" = 'Shipment' GROUP BY 1, 2) SELECT runs.slot AS \"time\", who.k AS metric, r.v::float8 AS value FROM runs CROSS JOIN who LEFT JOIN r ON r.\"LoadedAt\" = runs.\"LoadedAt\" AND r.k = who.k ORDER BY 1, 2",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Newest breaches",
+      "description": "Newest load first. Out-of-range readings in a row count as one breach. Medicines and stock value: what was in the zone that day, or on the vehicle, valued at cost. It is the stock exposed to the breach, not money lost. Stock can stay in a zone through several breaches, so don't add the values up. TEST breaches were added on purpose.",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        },
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "No breaches yet",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1e3c68",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Where"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "What"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 265
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lasted"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stock value (PKR)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "noValue",
+                "value": "-"
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started (date in the data)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cause"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 300
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "TEST.*",
+                      "result": {
+                        "color": "#f2a600",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "Natural": {
+                        "color": "#c7ccd4",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "pluginVersion": "10.2.0",
+      "datasource": {
+        "type": "postgres",
+        "uid": "PA94CB00B4E2C0FBA"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH r AS (SELECT \"DeviceID\", \"AssetType\", \"ShipmentID\", \"VehicleID\", \"StorageZoneID\", \"EventTimestampUTC\" AS ts, \"LoadedAt\", \"TestBreachID\", \"TemperatureC\" - \"StorageMaxTempC\" AS hot, \"StorageMinTempC\" - \"TemperatureC\" AS cold, GREATEST(\"RelativeHumidityPct\" - \"MaxHumidityPct\", 0) AS dh, (\"TemperatureBreachFlag\" = 'Y' OR \"HumidityBreachFlag\" = 'Y') AS bad, LEAD(\"EventTimestampUTC\") OVER d AS next_ts, LAG(\"EventTimestampUTC\") OVER d AS prev_ts, ROW_NUMBER() OVER d AS n FROM cc_iot_readings WHERE \"SourceBatch\" <> 'baseline' WINDOW d AS (PARTITION BY \"DeviceID\" ORDER BY \"EventTimestampUTC\")), g AS (SELECT *, n - ROW_NUMBER() OVER (PARTITION BY \"DeviceID\" ORDER BY ts) AS grp, LEAST(180, COALESCE(EXTRACT(EPOCH FROM next_ts - ts), EXTRACT(EPOCH FROM ts - prev_ts), 10800) / 60) AS mins FROM r WHERE bad), b AS (SELECT MAX(\"LoadedAt\") AS arrived, MAX(\"StorageZoneID\") AS zone, MAX(\"VehicleID\") AS vehicle, MAX(\"ShipmentID\") AS ship, MIN(ts) AS t0, SUM(mins)::int AS mins, BOOL_OR(next_ts IS NULL AND \"AssetType\" = 'WarehouseZone') AS going_on, MAX(hot) AS hot, MAX(cold) AS cold, MAX(dh) AS dh, MAX(\"TestBreachID\") AS test FROM g GROUP BY \"DeviceID\", grp), top AS (SELECT * FROM b ORDER BY arrived DESC, (test IS NOT NULL) DESC, t0 DESC LIMIT 50), med AS (SELECT \"MedicineID\", MIN(\"GenericName\" || ' ' || \"Strength\") AS name, MIN(\"UnitManufacturingCostUSD\")::numeric AS usd FROM master_data GROUP BY 1), stock AS (SELECT t.zone, t.ship, t.t0, i.\"MedicineID\", i.\"ProductionBatchID\", i.\"ClosingQuantityPacks\" AS packs FROM top t JOIN inv_warehouse_snapshot i ON i.\"StorageZoneID\" = t.zone AND i.\"SnapshotDate\" = t.t0::date WHERE i.\"ClosingQuantityPacks\" > 0 UNION ALL SELECT t.zone, t.ship, t.t0, f.\"MedicineID\", f.\"ProductionBatchID\", f.\"ShippedQuantityPacks\" FROM top t JOIN inv_deliveries f ON f.\"ShipmentID\" = t.ship), per_med AS (SELECT s.zone, s.ship, s.t0, m.name, SUM(s.packs * COALESCE(p.\"CostPerReleasedPackUSD\", m.usd) * 280) AS pkr FROM stock s JOIN med m USING (\"MedicineID\") LEFT JOIN inv_manufacturing p USING (\"ProductionBatchID\") GROUP BY 1, 2, 3, 4), held AS (SELECT zone, ship, t0, array_agg(name ORDER BY pkr DESC) AS names, SUM(pkr) AS pkr FROM per_med GROUP BY 1, 2, 3), known AS (SELECT DISTINCT \"StorageZoneID\" AS zone FROM inv_warehouse_snapshot) SELECT COALESCE(top.vehicle, top.zone) AS \"Where\", concat_ws(', ', CASE WHEN hot > 0 THEN ROUND(hot, 1) || ' °C too warm' END, CASE WHEN cold > 0 THEN ROUND(cold, 1) || ' °C too cold' END, CASE WHEN dh > 0 THEN ROUND(dh, 1) || '% too humid' END) AS \"What\", CASE WHEN mins < 60 THEN mins || ' min' ELSE mins / 60 || ' h' || CASE WHEN mins % 60 > 0 THEN ' ' || mins % 60 || ' min' ELSE '' END END || CASE WHEN going_on THEN ' so far' ELSE '' END AS \"Lasted\", CASE WHEN h.names IS NOT NULL THEN array_to_string(h.names[1:2], ', ') || CASE WHEN cardinality(h.names) > 2 THEN ' +' || cardinality(h.names) - 2 || ' more' ELSE '' END WHEN k.zone IS NOT NULL THEN 'Zone was empty' ELSE 'No stock data for this zone' END AS \"Medicines there\", ROUND(COALESCE(h.pkr, CASE WHEN k.zone IS NOT NULL THEN 0 END))::float8 AS \"Stock value (PKR)\", to_char(top.t0, 'DD Mon YYYY HH24:MI') AS \"Started (date in the data)\", COALESCE('TEST: ' || t.\"Story\", 'Natural') AS \"Cause\" FROM top LEFT JOIN held h ON h.t0 = top.t0 AND h.zone IS NOT DISTINCT FROM top.zone AND h.ship IS NOT DISTINCT FROM top.ship LEFT JOIN known k ON k.zone = top.zone LEFT JOIN cc_test_breaches t ON t.\"TestBreachID\" = top.test ORDER BY top.arrived DESC, (top.test IS NOT NULL) DESC, top.t0 DESC",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Latest reading per zone and vehicle",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 11,
+          "type": "table",
+          "title": "Latest reading per zone",
+          "description": "The newest reading of each warehouse zone. Zone loggers read every 3 hours of dataset time.",
+          "gridPos": {
+            "x": 0,
+            "y": 36,
+            "w": 12,
+            "h": 12
+          },
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "countRows": false,
+              "fields": ""
+            },
+            "showHeader": true
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [],
+              "noValue": "Waiting for batch_1: switch on dag_07_cc_stream",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1e3c68",
+                    "value": null
+                  }
+                ]
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Status"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "In range": {
+                            "color": "#5fae7e",
+                            "index": 0
+                          },
+                          "Out of range": {
+                            "color": "#ff6b6b",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Zone"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Temperature"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "celsius"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 105
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Humidity"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 85
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Allowed"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 165
+                  }
+                ]
+              }
+            ]
+          },
+          "pluginVersion": "10.2.0",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "PA94CB00B4E2C0FBA"
+              },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "SELECT k AS \"Zone\", \"TemperatureC\"::float8 AS \"Temperature\", \"RelativeHumidityPct\"::float8 AS \"Humidity\", \"StorageMinTempC\"::int || ' to ' || \"StorageMaxTempC\"::int || ' °C, max ' || \"MaxHumidityPct\"::int || '%' AS \"Allowed\", CASE WHEN \"TemperatureBreachFlag\" = 'Y' OR \"HumidityBreachFlag\" = 'Y' THEN 'Out of range' ELSE 'In range' END AS \"Status\", to_char(\"EventTimestampUTC\", 'DD Mon YYYY HH24:MI') AS \"Read at (dataset)\" FROM (SELECT DISTINCT ON (\"StorageZoneID\") \"StorageZoneID\" AS k, * FROM cc_iot_readings WHERE \"SourceBatch\" <> 'baseline' AND \"AssetType\" = 'WarehouseZone' ORDER BY \"StorageZoneID\", \"EventTimestampUTC\" DESC) x ORDER BY 1",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "type": "table",
+          "title": "Latest reading per vehicle",
+          "description": "The newest reading of each vehicle, from its last trip.",
+          "gridPos": {
+            "x": 12,
+            "y": 36,
+            "w": 12,
+            "h": 12
+          },
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "countRows": false,
+              "fields": ""
+            },
+            "showHeader": true
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [],
+              "noValue": "Waiting for batch_1: switch on dag_07_cc_stream",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1e3c68",
+                    "value": null
+                  }
+                ]
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Status"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "In range": {
+                            "color": "#5fae7e",
+                            "index": 0
+                          },
+                          "Out of range": {
+                            "color": "#ff6b6b",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Vehicle"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Temperature"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "celsius"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 105
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Humidity"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 85
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Allowed"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 165
+                  }
+                ]
+              }
+            ]
+          },
+          "pluginVersion": "10.2.0",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "PA94CB00B4E2C0FBA"
+              },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "SELECT k AS \"Vehicle\", \"TemperatureC\"::float8 AS \"Temperature\", \"RelativeHumidityPct\"::float8 AS \"Humidity\", \"StorageMinTempC\"::int || ' to ' || \"StorageMaxTempC\"::int || ' °C, max ' || \"MaxHumidityPct\"::int || '%' AS \"Allowed\", CASE WHEN \"TemperatureBreachFlag\" = 'Y' OR \"HumidityBreachFlag\" = 'Y' THEN 'Out of range' ELSE 'In range' END AS \"Status\", to_char(\"EventTimestampUTC\", 'DD Mon YYYY HH24:MI') AS \"Read at (dataset)\" FROM (SELECT DISTINCT ON (\"VehicleID\") \"VehicleID\" AS k, * FROM cc_iot_readings WHERE \"SourceBatch\" <> 'baseline' AND \"AssetType\" = 'Shipment' ORDER BY \"VehicleID\", \"EventTimestampUTC\" DESC) x ORDER BY 1",
+              "refId": "A"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "Stream health",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 14,
+          "type": "stat",
+          "title": "Batch progress",
+          "description": "Which file is being streamed, and how much of it has arrived.",
+          "gridPos": {
+            "x": 0,
+            "y": 37,
+            "w": 24,
+            "h": 3
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "/.*/",
+              "values": false
+            },
+            "textMode": "value",
+            "text": {
+              "valueSize": 34
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#e6e9ef"
+              },
+              "mappings": [],
+              "noValue": "Waiting for batch_1: switch on dag_07_cc_stream",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1e3c68",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "pluginVersion": "10.2.0",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "PA94CB00B4E2C0FBA"
+              },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "SELECT \"Wave\" || ' · ' || ROUND(100.0 * \"ToRow\" / \"FileRows\") || '%' AS \"Batch\" FROM cc_stream_metrics ORDER BY \"LoadedAt\" DESC LIMIT 1",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 15,
+          "type": "timeseries",
+          "title": "Good readings per load",
+          "description": "Rows saved to cc_iot_readings in each 2-minute load.",
+          "gridPos": {
+            "x": 0,
+            "y": 40,
+            "w": 7,
+            "h": 8
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": false
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#338ced"
+              },
+              "mappings": [],
+              "noValue": "Waiting for batch_1: switch on dag_07_cc_stream",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1e3c68",
+                    "value": null
+                  }
+                ]
+              },
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 85,
+                "lineWidth": 0,
+                "barWidthFactor": 0.5,
+                "barAlignment": 0,
+                "axisSoftMin": 0
+              }
+            },
+            "overrides": []
+          },
+          "pluginVersion": "10.2.0",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "PA94CB00B4E2C0FBA"
+              },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "WITH loads AS (SELECT *, date_bin(interval '2 minutes', MIN(\"LoadedAt\" - n * interval '2 minutes') OVER (ORDER BY n ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) + n * interval '2 minutes', TIMESTAMPTZ '2000-01-01') AS slot FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY \"LoadedAt\") AS n FROM cc_stream_metrics WHERE $__timeFilter(\"LoadedAt\") AND \"Wave\" <> 'baseline') m) SELECT slot AS \"time\", \"RowsLoaded\" AS \"Good readings\" FROM loads ORDER BY 1",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 16,
+          "type": "timeseries",
+          "title": "Rejected readings per load, by reason",
+          "description": "Bad rows are kept in rejected_rows with the reason. About 1.5% of rows are broken on purpose.",
+          "gridPos": {
+            "x": 7,
+            "y": 40,
+            "w": 7,
+            "h": 8
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#338ced"
+              },
+              "mappings": [],
+              "noValue": "Waiting for batch_1: switch on dag_07_cc_stream",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1e3c68",
+                    "value": null
+                  }
+                ]
+              },
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 85,
+                "lineWidth": 0,
+                "barWidthFactor": 0.5,
+                "barAlignment": 0,
+                "axisSoftMin": 0,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "No logger ID"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#338ced"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Not a number"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#e76624"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Impossible temperature"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#00a888"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Sent twice"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d28e05"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "pluginVersion": "10.2.0",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "PA94CB00B4E2C0FBA"
+              },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "WITH loads AS (SELECT *, date_bin(interval '2 minutes', MIN(\"LoadedAt\" - n * interval '2 minutes') OVER (ORDER BY n ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) + n * interval '2 minutes', TIMESTAMPTZ '2000-01-01') AS slot FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY \"LoadedAt\") AS n FROM cc_stream_metrics WHERE $__timeFilter(\"LoadedAt\") AND \"Wave\" <> 'baseline') m) SELECT slot AS \"time\", \"NullDeviceID\" AS \"No logger ID\", \"TempNotANumber\" AS \"Not a number\", \"TempImpossible\" AS \"Impossible temperature\", \"DuplicateReading\" AS \"Sent twice\" FROM loads ORDER BY 1",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 17,
+          "type": "timeseries",
+          "title": "Sensor delay (seconds)",
+          "description": "Time between a reading being taken and being received, from the source file.",
+          "gridPos": {
+            "x": 14,
+            "y": 40,
+            "w": 5,
+            "h": 8
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": false
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#338ced"
+              },
+              "mappings": [],
+              "noValue": "Waiting for batch_1: switch on dag_07_cc_stream",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1e3c68",
+                    "value": null
+                  }
+                ]
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "showPoints": "always",
+                "pointSize": 8,
+                "fillOpacity": 0,
+                "axisSoftMin": 0,
+                "spanNulls": true
+              },
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "pluginVersion": "10.2.0",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "PA94CB00B4E2C0FBA"
+              },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "WITH loads AS (SELECT *, date_bin(interval '2 minutes', MIN(\"LoadedAt\" - n * interval '2 minutes') OVER (ORDER BY n ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) + n * interval '2 minutes', TIMESTAMPTZ '2000-01-01') AS slot FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY \"LoadedAt\") AS n FROM cc_stream_metrics WHERE $__timeFilter(\"LoadedAt\") AND \"Wave\" <> 'baseline') m) SELECT slot AS \"time\", \"AvgLatencySec\"::float8 AS \"Average delay\" FROM loads ORDER BY 1",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "type": "timeseries",
+          "title": "Readings per second",
+          "description": "Rows read, checked and saved per second while a load runs.",
+          "gridPos": {
+            "x": 19,
+            "y": 40,
+            "w": 5,
+            "h": 8
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": false
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#338ced"
+              },
+              "mappings": [],
+              "noValue": "Waiting for batch_1: switch on dag_07_cc_stream",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#1e3c68",
+                    "value": null
+                  }
+                ]
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "showPoints": "always",
+                "pointSize": 8,
+                "fillOpacity": 0,
+                "axisSoftMin": 0,
+                "spanNulls": true
+              }
+            },
+            "overrides": []
+          },
+          "pluginVersion": "10.2.0",
+          "datasource": {
+            "type": "postgres",
+            "uid": "PA94CB00B4E2C0FBA"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "PA94CB00B4E2C0FBA"
+              },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "WITH loads AS (SELECT *, date_bin(interval '2 minutes', MIN(\"LoadedAt\" - n * interval '2 minutes') OVER (ORDER BY n ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) + n * interval '2 minutes', TIMESTAMPTZ '2000-01-01') AS slot FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY \"LoadedAt\") AS n FROM cc_stream_metrics WHERE $__timeFilter(\"LoadedAt\") AND \"Wave\" <> 'baseline') m) SELECT slot AS \"time\", \"EventsPerSec\"::float8 AS \"Readings per second\" FROM loads ORDER BY 1",
+              "refId": "A"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 38,
+  "tags": [
+    "clarity-pharma",
+    "cold-chain",
+    "live"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "zone",
+        "label": "Zone",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "PA94CB00B4E2C0FBA"
+        },
+        "query": "SELECT DISTINCT \"StorageZoneID\" FROM cc_iot_readings WHERE \"AssetType\" = 'WarehouseZone' ORDER BY 1",
+        "definition": "SELECT DISTINCT \"StorageZoneID\" FROM cc_iot_readings WHERE \"AssetType\" = 'WarehouseZone' ORDER BY 1",
+        "refresh": 1,
+        "sort": 1,
+        "regex": "",
+        "options": [],
+        "current": {
+          "selected": true,
+          "text": "WH006-COLD-02",
+          "value": "WH006-COLD-02"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": false
+      },
+      {
+        "name": "measure",
+        "label": "Heatmaps show",
+        "type": "custom",
+        "query": "Temperature and humidity : both,Temperature only : temperature,Humidity only : humidity",
+        "options": [
+          {
+            "selected": true,
+            "text": "Temperature and humidity",
+            "value": "both"
+          },
+          {
+            "selected": false,
+            "text": "Temperature only",
+            "value": "temperature"
+          },
+          {
+            "selected": false,
+            "text": "Humidity only",
+            "value": "humidity"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "Temperature and humidity",
+          "value": "both"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "30s",
+      "1m",
+      "2m",
+      "5m"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Cold Chain Live (charts)",
+  "uid": "cc-live-charts",
+  "version": 1,
+  "weekStart": ""
+}
